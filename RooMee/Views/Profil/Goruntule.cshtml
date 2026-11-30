@@ -23,6 +23,10 @@
 }
 
 <div class="ea">
+    @if (!kendi)
+    {
+        <a asp-controller="Kullanici" asp-action="Index" class="geri-btn mb-3" data-geri aria-label="Geri dön">← Geri</a>
+    }
     @if (TempData["Mesaj"] is string mesaj)
     {
         <div class="alert alert-success">@mesaj</div>
@@ -93,7 +97,6 @@
                         else
                         {
                             <a asp-controller="Mesaj" asp-action="Yeni" asp-route-kullaniciId="@Model.Id" class="btn btn-primary">✉ Mesaj gönder</a>
-                            <a asp-controller="Kullanici" asp-action="Index" class="btn btn-outline-secondary">← Ev arkadaşlarına dön</a>
                         }
                     </div>
                 </div>

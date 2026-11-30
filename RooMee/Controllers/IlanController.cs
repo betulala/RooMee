@@ -77,14 +77,6 @@ public class IlanController : Controller
             }
         }
 
-        // Şehir kutusunda öneri olarak çıkacak şehirler
-        f.Sehirler = await _db.Ilanlar
-            .Where(i => i.Aktif)
-            .Select(i => i.Sehir)
-            .Distinct()
-            .OrderBy(s => s)
-            .ToListAsync();
-
         // Giriş yapmış kullanıcının favorileri (kartlardaki kalp butonu için)
         var benimId = _userManager.GetUserId(User);
         if (benimId != null)
@@ -144,7 +136,8 @@ public class IlanController : Controller
         FormdanAktar(vm, ilan);
         ilan.Aktif = true;
         _db.Ilanlar.Add(ilan);
-        await FotolariKaydet(vm, ilan);
+        var yeniler = await FotolariKaydet(vm, ilan);
+        KapagiAyarla(ilan, vm.Kapak, yeniler);
         await _db.SaveChangesAsync();
 
         // Bu ilana uyan kayıtlı araması olanlara e-posta ile haber ver
@@ -176,7 +169,16 @@ public class IlanController : Controller
             Sessiz = ilan.Sessiz,
             EvcilHayvanKabul = ilan.EvcilHayvanKabul,
             Aktif = ilan.Aktif,
-            MevcutFotolar = ilan.Fotolar
+            IlanTuru = ilan.IlanTuru,
+            EvTipi = ilan.EvTipi,
+            EvdekiKisiSayisi = ilan.EvdekiKisiSayisi,
+            CinsiyetTercihi = ilan.CinsiyetTercihi,
+            Esyali = ilan.Esyali,
+            FaturalarDahil = ilan.FaturalarDahil,
+            InternetVar = ilan.InternetVar,
+            MusaitlikTarihi = ilan.MusaitlikTarihi,
+            MevcutFotolar = ilan.SiraliFotolar,
+            Kapak = ilan.SiraliFotolar.FirstOrDefault() is IlanFoto k ? $"m:{k.Id}" : null
         });
     }
 
@@ -192,14 +194,16 @@ public class IlanController : Controller
         if (!ModelState.IsValid)
         {
             vm.Id = id;
-            vm.MevcutFotolar = ilan.Fotolar;
+            vm.MevcutFotolar = ilan.SiraliFotolar;
             return View("Form", vm);
         }
 
         FormdanAktar(vm, ilan);
         ilan.Aktif = vm.Aktif;
+        foreach (var f in silinecekler) ilan.Fotolar.Remove(f);
         _db.IlanFotolari.RemoveRange(silinecekler);
-        await FotolariKaydet(vm, ilan);
+        var yeniler = await FotolariKaydet(vm, ilan);
+        KapagiAyarla(ilan, vm.Kapak, yeniler);
         await _db.SaveChangesAsync();
 
         foreach (var foto in silinecekler) DosyaSil(foto.Yol);
@@ -257,6 +261,30 @@ public class IlanController : Controller
         ilan.SigaraIcmeyen = vm.SigaraIcmeyen;
         ilan.Sessiz = vm.Sessiz;
         ilan.EvcilHayvanKabul = vm.EvcilHayvanKabul;
+        ilan.IlanTuru = vm.IlanTuru;
+        ilan.EvTipi = EvTipleri.Liste.Contains(vm.EvTipi) ? vm.EvTipi : null;
+        ilan.EvdekiKisiSayisi = vm.EvdekiKisiSayisi;
+        ilan.CinsiyetTercihi = vm.CinsiyetTercihi;
+        ilan.Esyali = vm.Esyali;
+        ilan.FaturalarDahil = vm.FaturalarDahil;
+        ilan.InternetVar = vm.InternetVar;
+        ilan.MusaitlikTarihi = vm.MusaitlikTarihi;
+    }
+
+    // Kapak: formda seçilen fotoğraf ("m:id" mevcut, "y:sıra" yeni); seçilen silindiyse ya da seçim yoksa
+    // önceki kapak korunur, o da yoksa ilk fotoğraf kapak olur.
+    private static void KapagiAyarla(Ilan ilan, string? secim, List<IlanFoto> yeniler)
+    {
+        if (ilan.Fotolar.Count == 0) return;
+
+        IlanFoto? kapak = null;
+        if (secim?.StartsWith("m:") == true && int.TryParse(secim[2..], out var mid))
+            kapak = ilan.Fotolar.FirstOrDefault(f => f.Id == mid);
+        else if (secim?.StartsWith("y:") == true && int.TryParse(secim[2..], out var sira) && sira >= 0 && sira < yeniler.Count)
+            kapak = yeniler[sira];
+
+        kapak ??= ilan.Fotolar.FirstOrDefault(f => f.Kapak) ?? ilan.Fotolar.OrderBy(f => f.Id == 0).ThenBy(f => f.Id).First();
+        foreach (var f in ilan.Fotolar) f.Kapak = ReferenceEquals(f, kapak);
     }
 
     private void FotolariKontrolEt(IlanFormViewModel vm, int mevcutSayi)
@@ -276,9 +304,11 @@ public class IlanController : Controller
         }
     }
 
-    private async Task FotolariKaydet(IlanFormViewModel vm, Ilan ilan)
+    // Yeni fotoğrafları kaydeder; formdaki sırayla eklenenleri döner (kapak seçimi için)
+    private async Task<List<IlanFoto>> FotolariKaydet(IlanFormViewModel vm, Ilan ilan)
     {
-        if (vm.YeniFotolar == null) return;
+        var eklenenler = new List<IlanFoto>();
+        if (vm.YeniFotolar == null) return eklenenler;
 
         var klasor = Yuklemeler.Klasor("ilan");
 
@@ -287,8 +317,11 @@ public class IlanController : Controller
             var dosyaAdi = $"{Guid.NewGuid()}{Path.GetExtension(f.FileName).ToLowerInvariant()}";
             using (var akis = System.IO.File.Create(Path.Combine(klasor, dosyaAdi)))
                 await f.CopyToAsync(akis);
-            ilan.Fotolar.Add(new IlanFoto { Yol = $"/uploads/ilan/{dosyaAdi}" });
+            var foto = new IlanFoto { Yol = $"/uploads/ilan/{dosyaAdi}" };
+            ilan.Fotolar.Add(foto);
+            eklenenler.Add(foto);
         }
+        return eklenenler;
     }
 
     private void DosyaSil(string? yol) => Yuklemeler.Sil(yol);

@@ -30,7 +30,7 @@ public class HomeController : Controller
         // Uyumlu kişiler: uyum yüzdesine göre; aynı şehirdekilere +15 puan avantaj
         var adaylar = await _db.Users
             .Include(u => u.Profil)
-            .Where(u => u.Id != benimId && !u.AskiyaAlindi && u.Profil != null && u.Profil.AramaTuru != null && u.Profil.Sehir != null)
+            .Where(u => u.Id != benimId && !u.AskiyaAlindi && u.Profil != null && u.Profil.AramaTuru != null)
             .ToListAsync();
         var kartlar = adaylar
             .Select(u => new KullaniciKartViewModel { Kullanici = u, Uyum = RooMee.Services.Uyum.Hesapla(ben, u.Profil)?.Skor })

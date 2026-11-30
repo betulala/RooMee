@@ -1,0 +1,25 @@
+@model Konusma
+@{
+    bool arsivde = ViewData["Arsivde"] as bool? == true;
+}
+@* Sohbet seçenekleri: arşivle / arşivden çıkar / sil (sadece bu kullanıcı için) *@
+<div class="dropdown flex-shrink-0">
+    <button type="button" class="btn btn-sm btn-light border konusma-menu-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Sohbet seçenekleri">⋯</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+            <form asp-controller="Mesaj" asp-action="Arsivle" asp-route-id="@Model.Id" asp-route-arsiv="@(!arsivde)" method="post">
+                <button type="submit" class="dropdown-item">
+                    <span class="menu-ikon">🗄</span>@(arsivde ? "Arşivden çıkar" : "Arşivle")
+                </button>
+            </form>
+        </li>
+        <li>
+            <form asp-controller="Mesaj" asp-action="Sil" asp-route-id="@Model.Id" method="post"
+                  onsubmit="return confirm('Bu sohbet senin için silinsin mi? Mesajlar senin tarafında bir daha görünmez; karşı taraf görmeye devam eder.');">
+                <button type="submit" class="dropdown-item text-danger">
+                    <span class="menu-ikon">🗑</span>Sohbeti sil
+                </button>
+            </form>
+        </li>
+    </ul>
+</div>

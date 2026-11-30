@@ -65,7 +65,7 @@ public class ProfilDuzenleViewModel
     [Display(Name = "Oda tipi tercihi")]
     public TercihOdaTipi? TercihOdaTipi { get; set; }
 
-    [StringLength(10), Display(Name = "Ev tipi")]
+    [StringLength(20), Display(Name = "Ev tipi")]
     public string? EvTipi { get; set; }
 
     [Range(1, 10, ErrorMessage = "Boş oda sayısı 1 ile 10 arasında olmalı."), Display(Name = "Boş oda sayısı")]
@@ -154,11 +154,39 @@ public class IlanFormViewModel
     [Display(Name = "İlan yayında")]
     public bool Aktif { get; set; } = true;
 
+    // ---------- Ayrıntılar ----------
+    [Display(Name = "İlan türü")]
+    public IlanTuru IlanTuru { get; set; } = IlanTuru.EvArkadasiAriyorum;
+
+    [StringLength(20), Display(Name = "Ev tipi")]
+    public string? EvTipi { get; set; }
+
+    [Range(0, 10, ErrorMessage = "0 ile 10 arasında bir sayı gir."), Display(Name = "Evde yaşayan kişi sayısı")]
+    public int? EvdekiKisiSayisi { get; set; }
+
+    [Display(Name = "Ev arkadaşı cinsiyeti")]
+    public Cinsiyet? CinsiyetTercihi { get; set; }
+
+    [Display(Name = "Eşyalı")]
+    public bool Esyali { get; set; }
+
+    [Display(Name = "Faturalar kiraya dahil")]
+    public bool FaturalarDahil { get; set; }
+
+    [Display(Name = "İnternet var")]
+    public bool InternetVar { get; set; }
+
+    [Display(Name = "Müsait olma tarihi")]
+    public DateOnly? MusaitlikTarihi { get; set; }
+
     [Display(Name = "Fotoğraf ekle")]
     public List<IFormFile>? YeniFotolar { get; set; }
 
     public List<int> SilinecekFotolar { get; set; } = new();
     public List<IlanFoto> MevcutFotolar { get; set; } = new();
+
+    // Kapak seçimi: "m:12" = mevcut 12 numaralı fotoğraf, "y:0" = yeni seçilen ilk fotoğraf
+    public string? Kapak { get; set; }
 }
 
 // Ev arkadaşları listesi (/Kullanici). Alanlar adres çubuğundan gelir: /Kullanici?Sehir=Ankara&Uyku=Sabahci ...

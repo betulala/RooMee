@@ -41,13 +41,20 @@ public class MesajController : Controller
 
     private string BenimId => _userManager.GetUserId(User)!;
 
-    // Mesajlarım: tüm konuşmalar, en son mesaj en üstte
-    public async Task<IActionResult> Index()
+    // Benim görebildiğim konuşmalar: "sohbeti sil" dediğim tarihten sonra mesaj gelmiş olanlar
+    private IQueryable<Konusma> Konusmalarim(string benimId) => _db.Konusmalar
+        .Where(k => k.Kullanici1Id == benimId || k.Kullanici2Id == benimId)
+        .Where(k => k.Mesajlar.Any(m =>
+            (k.Kullanici1Id == benimId ? k.Kullanici1SilmeTarihi : k.Kullanici2SilmeTarihi) == null ||
+            m.Tarih > (k.Kullanici1Id == benimId ? k.Kullanici1SilmeTarihi : k.Kullanici2SilmeTarihi)));
+
+    // Mesajlarım: gelen kutusu ya da arşiv, en son mesaj en üstte
+    public async Task<IActionResult> Index(string? klasor)
     {
         var benimId = BenimId;
-        var konusmalar = await _db.Konusmalar
-            .Where(k => k.Kullanici1Id == benimId || k.Kullanici2Id == benimId)
-            .Where(k => k.Mesajlar.Any())
+        bool arsiv = klasor == "arsiv";
+        var konusmalar = await Konusmalarim(benimId)
+            .Where(k => (k.Kullanici1Id == benimId ? k.Kullanici1Arsiv : k.Kullanici2Arsiv) == arsiv)
             .Include(k => k.Kullanici1).ThenInclude(u => u!.Profil)
             .Include(k => k.Kullanici2).ThenInclude(u => u!.Profil)
             .Include(k => k.Ilan)
@@ -60,8 +67,58 @@ public class MesajController : Controller
             })
             .ToListAsync();
 
+        // Diğer klasördeki konuşma ve okunmamış sayısı (sekmelerde gösterilir)
+        var digerKlasor = Konusmalarim(benimId)
+            .Where(k => (k.Kullanici1Id == benimId ? k.Kullanici1Arsiv : k.Kullanici2Arsiv) != arsiv);
+        ViewBag.DigerSayi = await digerKlasor.CountAsync();
+        ViewBag.DigerOkunmamis = await digerKlasor.SelectMany(k => k.Mesajlar).CountAsync(m => m.GonderenId != benimId && !m.Okundu);
+
         ViewBag.BenimId = benimId;
+        ViewBag.Arsiv = arsiv;
         return View(konusmalar);
+    }
+
+    // Konuşmayı arşive taşır / arşivden çıkarır (sadece benim için)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Arsivle(int id, bool arsiv = true)
+    {
+        var benimId = BenimId;
+        var konusma = await _db.Konusmalar.FirstOrDefaultAsync(k => k.Id == id && (k.Kullanici1Id == benimId || k.Kullanici2Id == benimId));
+        if (konusma == null) return NotFound();
+
+        konusma.ArsivAyarla(benimId, arsiv);
+        await _db.SaveChangesAsync();
+        TempData["Mesaj"] = arsiv
+            ? "Sohbet arşivlendi. Yeni mesaj gelirse tekrar gelen kutuna düşer."
+            : "Sohbet arşivden çıkarıldı.";
+        return RedirectToAction(nameof(Index), new { klasor = arsiv ? null : "arsiv" });
+    }
+
+    // Sohbeti sadece benim için siler: bu ana kadarki mesajlar bana bir daha gösterilmez.
+    // Karşı taraf da silmişse konuşma tamamen kaldırılır.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var benimId = BenimId;
+        var konusma = await _db.Konusmalar.FirstOrDefaultAsync(k => k.Id == id && (k.Kullanici1Id == benimId || k.Kullanici2Id == benimId));
+        if (konusma == null) return NotFound();
+
+        bool arsivdeydi = konusma.ArsivdeMi(benimId);
+        konusma.SilmeTarihiAyarla(benimId, DateTime.UtcNow);
+        konusma.ArsivAyarla(benimId, false);
+
+        // Bana gelen okunmamışlar okundu sayılır (menüdeki sayaç takılı kalmasın)
+        await _db.Mesajlar
+            .Where(m => m.KonusmaId == id && m.GonderenId != benimId && !m.Okundu)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.Okundu, true));
+
+        var karsiSilme = konusma.SilmeTarihi(konusma.KarsiTarafId(benimId));
+        if (karsiSilme.HasValue && karsiSilme.Value >= konusma.SonMesajTarihi)
+            _db.Konusmalar.Remove(konusma);
+
+        await _db.SaveChangesAsync();
+        TempData["Mesaj"] = "Sohbet silindi.";
+        return RedirectToAction(nameof(Index), new { klasor = arsivdeydi ? "arsiv" : null });
     }
 
     // Bir konuşmanın mesajları
@@ -78,6 +135,11 @@ public class MesajController : Controller
         // Başkasının konuşmasını açmaya çalışırsa yok say
         if (konusma == null || (konusma.Kullanici1Id != benimId && konusma.Kullanici2Id != benimId))
             return NotFound();
+
+        // Sildiğim tarihten önceki mesajlar gösterilmez
+        var sil = konusma.SilmeTarihi(benimId);
+        if (sil.HasValue)
+            konusma.Mesajlar = konusma.Mesajlar.Where(m => m.Tarih > sil.Value).ToList();
 
         // Bana gelen okunmamış mesajları okundu yap
         await _db.Mesajlar
@@ -98,8 +160,9 @@ public class MesajController : Controller
         if (konusma == null || (konusma.Kullanici1Id != benimId && konusma.Kullanici2Id != benimId))
             return NotFound();
 
+        var sil = konusma.SilmeTarihi(benimId) ?? DateTime.MinValue;
         var yeniler = await _db.Mesajlar
-            .Where(m => m.KonusmaId == konusmaId && m.Id > sonId)
+            .Where(m => m.KonusmaId == konusmaId && m.Id > sonId && m.Tarih > sil)
             .OrderBy(m => m.Id)
             .ToListAsync();
 
@@ -175,6 +238,7 @@ public class MesajController : Controller
 
         konusma.Mesajlar.Add(new Mesaj { GonderenId = benimId, Metin = metin });
         konusma.SonMesajTarihi = DateTime.UtcNow;
+        konusma.ArsivAyarla(kullaniciId, false); // yeni mesaj, karşı tarafın arşivinden gelen kutusuna düşer
         await _db.SaveChangesAsync();
         await MesajBildirimiGonder(konusma, benimId, metin);
 
@@ -196,6 +260,7 @@ public class MesajController : Controller
             if (metin.Length > MaxMetin) metin = metin[..MaxMetin];
             _db.Mesajlar.Add(new Mesaj { KonusmaId = konusmaId, GonderenId = benimId, Metin = metin });
             konusma.SonMesajTarihi = DateTime.UtcNow;
+            konusma.ArsivAyarla(konusma.KarsiTarafId(benimId), false); // karşı tarafın arşivinden çıkar
             await _db.SaveChangesAsync();
             await MesajBildirimiGonder(konusma, benimId, metin);
         }

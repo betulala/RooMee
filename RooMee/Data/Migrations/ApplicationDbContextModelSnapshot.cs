@@ -347,13 +347,35 @@ namespace RooMee.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("CinsiyetTercihi")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Esyali")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EvTipi")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<bool>("EvcilHayvanKabul")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("EvdekiKisiSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("FaturalarDahil")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("IlanTuru")
+                        .HasColumnType("int");
 
                     b.Property<string>("Ilce")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("InternetVar")
+                        .HasColumnType("bit");
 
                     b.Property<int>("Kira")
                         .HasColumnType("int");
@@ -361,6 +383,9 @@ namespace RooMee.Data.Migrations
                     b.Property<string>("KullaniciId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateOnly?>("MusaitlikTarihi")
+                        .HasColumnType("date");
 
                     b.Property<int>("OdaTipi")
                         .HasColumnType("int");
@@ -399,6 +424,9 @@ namespace RooMee.Data.Migrations
 
                     b.Property<int>("IlanId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("Kapak")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Yol")
                         .IsRequired()
@@ -460,13 +488,25 @@ namespace RooMee.Data.Migrations
                     b.Property<int?>("IlanId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("Kullanici1Arsiv")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Kullanici1Id")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<DateTime?>("Kullanici1SilmeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Kullanici2Arsiv")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Kullanici2Id")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("Kullanici2SilmeTarihi")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("datetime2");
@@ -558,8 +598,8 @@ namespace RooMee.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("EvTipi")
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int?>("EvcilHayvan")
                         .HasColumnType("int");

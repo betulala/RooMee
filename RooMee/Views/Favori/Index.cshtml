@@ -28,7 +28,7 @@ else
         @foreach (var fav in Model)
         {
             var ilan = fav.Ilan!;
-            var kapak = ilan.Fotolar.FirstOrDefault()?.Yol;
+            var kapak = ilan.KapakYolu;
 
             <div class="satir-kart @(ilan.Aktif ? "" : "opacity-75")">
                 @if (kapak != null)

@@ -5,6 +5,8 @@
     bool favoride = ViewBag.Favoride == true;
     var sahip = Model.Kullanici!;
     var tr = new System.Globalization.CultureInfo("tr-TR");
+    var fotolar = Model.SiraliFotolar; // kapak önce
+    bool evArkadasiArayan = Model.IlanTuru == IlanTuru.BirlikteEvAriyorum;
 }
 
 @if (TempData["Mesaj"] is string mesaj)
@@ -24,19 +26,19 @@
     <!-- Sol: fotoğraflar ve ilan bilgileri -->
     <div class="col-lg-8">
         <div class="card shadow-sm overflow-hidden mb-3">
-            @if (Model.Fotolar.Any())
+            @if (fotolar.Any())
             {
                 <div id="ilanFotolari" class="carousel slide">
                     <div class="carousel-inner">
-                        @for (int i = 0; i < Model.Fotolar.Count; i++)
+                        @for (int i = 0; i < fotolar.Count; i++)
                         {
                             <div class="carousel-item @(i == 0 ? "active" : "")">
-                                <img src="@Model.Fotolar[i].Yol" class="d-block w-100"
+                                <img src="@fotolar[i].Yol" class="d-block w-100"
                                      style="height:400px;object-fit:cover" alt="İlan fotoğrafı @(i + 1)" />
                             </div>
                         }
                     </div>
-                    @if (Model.Fotolar.Count > 1)
+                    @if (fotolar.Count > 1)
                     {
                         <button class="carousel-control-prev" type="button" data-bs-target="#ilanFotolari" data-bs-slide="prev">
                             <span class="carousel-control-prev-icon"></span><span class="visually-hidden">Önceki</span>
@@ -56,7 +58,13 @@
                 <span class="ust-etiket">@Model.Ilce · @Model.Sehir</span>
                 <h1 class="h3 mt-1 mb-3">@Model.Baslik</h1>
                 <div class="etiketler">
-                    <span class="etiket dolu">@Model.OdaTipi.GorunenAd()</span>
+                    <span class="etiket dolu">@Model.IlanTuru.GorunenAd()</span>
+                    <span class="etiket">@Model.OdaTipi.GorunenAd()</span>
+                    @if (Model.EvTipi != null) { <span class="etiket">@Model.EvTipi</span> }
+                    @if (Model.Esyali) { <span class="etiket">Eşyalı</span> }
+                    @if (Model.FaturalarDahil) { <span class="etiket">Faturalar dahil</span> }
+                    @if (Model.InternetVar) { <span class="etiket">İnternet var</span> }
+                    @if (Model.CinsiyetTercihi.HasValue) { <span class="etiket">@Model.CinsiyetTercihi.Value.GorunenAd() ev arkadaşı</span> }
                     @if (Model.SadeceOgrenci) { <span class="etiket">Öğrenci arıyor</span> }
                     @if (Model.SigaraIcmeyen) { <span class="etiket">Sigara içmeyen</span> }
                     @if (Model.Sessiz) { <span class="etiket">Sessiz</span> }
@@ -78,9 +86,17 @@
                 <h2 class="h6">İlan bilgileri</h2>
                 <table class="table table-sm mb-0">
                     <tbody>
-                        <tr><td class="text-muted w-50">Şehir / İlçe</td><td>@Model.Sehir · @Model.Ilce</td></tr>
+                        <tr><td class="text-muted w-50">İlan türü</td><td>@Model.IlanTuru.GorunenAd()</td></tr>
+                        <tr><td class="text-muted">@(evArkadasiArayan ? "Ev aradığı yer" : "Şehir / İlçe")</td><td>@Model.Sehir · @Model.Ilce</td></tr>
                         <tr><td class="text-muted">Oda tipi</td><td>@Model.OdaTipi.GorunenAd()</td></tr>
-                        <tr><td class="text-muted">Aylık kira</td><td>@Model.Kira.ToString("N0", tr) ₺</td></tr>
+                        <tr><td class="text-muted">@(evArkadasiArayan ? "Aylık bütçe" : "Aylık kira")</td><td>@Model.Kira.ToString("N0", tr) ₺</td></tr>
+                        @if (Model.EvTipi != null) { <tr><td class="text-muted">Ev tipi</td><td>@Model.EvTipi</td></tr> }
+                        @if (Model.EvdekiKisiSayisi.HasValue) { <tr><td class="text-muted">Evde yaşayan kişi</td><td>@Model.EvdekiKisiSayisi</td></tr> }
+                        <tr><td class="text-muted">Eşyalı</td><td>@(Model.Esyali ? "Evet" : "Hayır")</td></tr>
+                        <tr><td class="text-muted">Faturalar</td><td>@(Model.FaturalarDahil ? "Kiraya dahil" : "Ayrıca ödenir")</td></tr>
+                        <tr><td class="text-muted">İnternet</td><td>@(Model.InternetVar ? "Var" : "Yok")</td></tr>
+                        @if (Model.MusaitlikTarihi.HasValue) { <tr><td class="text-muted">Müsait olma tarihi</td><td>@Model.MusaitlikTarihi.Value.ToString("d MMMM yyyy", tr)</td></tr> }
+                        <tr><td class="text-muted">Ev arkadaşı cinsiyeti</td><td>@(Model.CinsiyetTercihi?.GorunenAd() ?? "Fark etmez")</td></tr>
                         <tr><td class="text-muted">Öğrenci olsun</td><td>@(Model.SadeceOgrenci ? "Evet" : "Fark etmez")</td></tr>
                         <tr><td class="text-muted">Sigara</td><td>@(Model.SigaraIcmeyen ? "İçmeyen biri" : "Fark etmez")</td></tr>
                         <tr><td class="text-muted">Sessiz ortam</td><td>@(Model.Sessiz ? "Evet" : "Fark etmez")</td></tr>

@@ -69,6 +69,28 @@ public class IlanFiltresiTestleri : IDisposable
     }
 
     [Fact]
+    public void Birden_fazla_oda_tipi_secilince_herhangi_birine_uyanlar_gelir()
+    {
+        Assert.Equal(new[] { "Ankara orta", "Konya pahalı", "Konya ucuz" },
+            Ara(new IlanAramaKriteri { Oda = new() { OdaTipi.TekKisilik, OdaTipi.OrtakOda } }));
+    }
+
+    [Fact]
+    public void Cinsiyet_filtresi_fark_etmez_diyen_ilanlari_da_getirir()
+    {
+        using (var db = _vt.YeniBaglam())
+        {
+            var ilan = db.Ilanlar.Single(i => i.Baslik == "Konya ucuz");
+            ilan.CinsiyetTercihi = Cinsiyet.Kadin;
+            db.SaveChanges();
+        }
+        // Erkek arayan: sadece kadın isteyen ilan elenir
+        Assert.Equal(new[] { "Ankara orta", "Konya pahalı" }, Ara(new IlanAramaKriteri { Cinsiyetim = Cinsiyet.Erkek }));
+        // Kadın arayan: hepsi uygun
+        Assert.Equal(3, Ara(new IlanAramaKriteri { Cinsiyetim = Cinsiyet.Kadin }).Count);
+    }
+
+    [Fact]
     public void Birden_fazla_kriter_birlikte_uygulanir()
     {
         Assert.Equal(new[] { "Ankara orta" }, Ara(new IlanAramaKriteri { SigaraIcmeyen = true, Sessiz = true }));

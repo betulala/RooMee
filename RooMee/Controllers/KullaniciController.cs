@@ -25,14 +25,14 @@ public class KullaniciController : Controller
     {
         var benimId = _userManager.GetUserId(User);
 
-        // Listede sadece "Listede nasıl görüneyim?" sorusunu cevaplamış ve şehrini yazmış profiller görünür
+        // Listede sadece "Listede nasıl görüneyim?" sorusunu cevaplamış profiller görünür (diğer alanlar isteğe bağlı)
         var q = _db.Users
             .Include(u => u.Profil)
-            .Where(u => !u.AskiyaAlindi && u.Profil != null && u.Profil.AramaTuru != null && u.Profil.Sehir != null);
+            .Where(u => !u.AskiyaAlindi && u.Profil != null && u.Profil.AramaTuru != null);
         if (benimId != null) q = q.Where(u => u.Id != benimId);
 
         // Filtre seçenekleri (kişi sayılarıyla), filtrelerden önce hesaplanır
-        f.Sehirler = (await q.GroupBy(u => u.Profil!.Sehir!).Select(g => new { g.Key, Sayi = g.Count() }).ToListAsync())
+        f.Sehirler = (await q.Where(u => u.Profil!.Sehir != null).GroupBy(u => u.Profil!.Sehir!).Select(g => new { g.Key, Sayi = g.Count() }).ToListAsync())
             .OrderBy(x => x.Key, StringComparer.Create(new System.Globalization.CultureInfo("tr-TR"), true))
             .Select(x => (x.Key, x.Sayi)).ToList();
         f.Universiteler = (await q.Where(u => u.Profil!.Universite != null).Select(u => u.Profil!.Universite!).Distinct().ToListAsync())

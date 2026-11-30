@@ -23,6 +23,26 @@ public class Konusma
 
     public List<Mesaj> Mesajlar { get; set; } = new();
 
+    // Her iki kişi için ayrı: arşivde mi, en son ne zaman "sohbeti sil" dedi
+    // (silme sadece silen kişi için geçerli; o tarihten önceki mesajlar ona gösterilmez)
+    public bool Kullanici1Arsiv { get; set; }
+    public bool Kullanici2Arsiv { get; set; }
+    public DateTime? Kullanici1SilmeTarihi { get; set; }
+    public DateTime? Kullanici2SilmeTarihi { get; set; }
+
+    public bool ArsivdeMi(string benimId) => Kullanici1Id == benimId ? Kullanici1Arsiv : Kullanici2Arsiv;
+    public DateTime? SilmeTarihi(string benimId) => Kullanici1Id == benimId ? Kullanici1SilmeTarihi : Kullanici2SilmeTarihi;
+
+    public void ArsivAyarla(string kimin, bool arsiv)
+    {
+        if (Kullanici1Id == kimin) Kullanici1Arsiv = arsiv; else Kullanici2Arsiv = arsiv;
+    }
+
+    public void SilmeTarihiAyarla(string kimin, DateTime tarih)
+    {
+        if (Kullanici1Id == kimin) Kullanici1SilmeTarihi = tarih; else Kullanici2SilmeTarihi = tarih;
+    }
+
     public string KarsiTarafId(string benimId) => Kullanici1Id == benimId ? Kullanici2Id : Kullanici1Id;
     public ApplicationUser? KarsiTaraf(string benimId) => Kullanici1Id == benimId ? Kullanici2 : Kullanici1;
 

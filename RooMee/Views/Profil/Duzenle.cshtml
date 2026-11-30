@@ -4,13 +4,15 @@
 }
 
 <div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
+    <div class="col-md-9 col-lg-7">
         <span class="ust-etiket">Profilim</span>
-        <h1 class="h3 mb-4">Profili Düzenle</h1>
+        <h1 class="h3 mb-1">Profili Düzenle</h1>
+        <p class="text-muted small mb-4">Ad ve soyad dışındaki alanların hiçbiri zorunlu değil. Doldurdukça Ev Arkadaşları sayfasındaki filtrelerde ve uyum yüzdesinde daha iyi eşleşirsin.</p>
 
         <form asp-action="Duzenle" method="post" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
+            <!-- Fotoğraf ve ad -->
             <div class="d-flex align-items-center gap-3 mb-4">
                 @if (!string.IsNullOrEmpty(Model.MevcutFotoYolu))
                 {
@@ -38,17 +40,26 @@
                 </div>
             </div>
 
+            <!-- Ev arkadaşları listesi -->
+            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">🏠 Ev arkadaşı araması</h2>
+            <div class="mb-3">
+                <label asp-for="AramaTuru" class="form-label"></label>
+                <select asp-for="AramaTuru" asp-items="Html.GetEnumSelectList<AramaTuru>()" class="form-select" id="arama-turu">
+                    <option value="">Listede görünme</option>
+                </select>
+                <div class="form-text">Seçersen profilin "Ev Arkadaşları" sayfasında listelenir. E-posta adresin hiçbir zaman gösterilmez.</div>
+            </div>
             <div class="row">
-                <div class="col-6 mb-3">
-                    <label asp-for="Universite" class="form-label"></label>
-                    <input asp-for="Universite" class="form-control" placeholder="Selçuk Üniversitesi" />
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Sehir" class="form-label">Nerede ev arıyorsun / oturuyorsun? (şehir)</label>
+                    <select asp-for="Sehir" class="form-select" data-il data-secili="@Model.Sehir" data-bos="Seç"></select>
+                    <span asp-validation-for="Sehir" class="text-danger"></span>
                 </div>
-                <div class="col-6 mb-3">
-                    <label asp-for="Bolum" class="form-label"></label>
-                    <input asp-for="Bolum" class="form-control" placeholder="Bilgisayar Mühendisliği" />
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Ilce" class="form-label">İlçe</label>
+                    <select asp-for="Ilce" class="form-select" data-ilce="#Sehir" data-secili="@Model.Ilce" data-bos="Fark etmez"></select>
                 </div>
             </div>
-
             <div class="row">
                 <div class="col-6 mb-3">
                     <label asp-for="ButceMin" class="form-label"></label>
@@ -61,19 +72,36 @@
                     <span asp-validation-for="ButceMax" class="text-danger"></span>
                 </div>
             </div>
-
-            <div class="row">
+            <div class="mb-3">
+                <label asp-for="TercihOdaTipi" class="form-label"></label>
+                <select asp-for="TercihOdaTipi" asp-items="Html.GetEnumSelectList<TercihOdaTipi>()" class="form-select">
+                    <option value="">Fark etmez</option>
+                </select>
+            </div>
+            <div class="row" id="ev-bilgisi">
                 <div class="col-6 mb-3">
-                    <label asp-for="YatisSaati" class="form-label"></label>
-                    <input asp-for="YatisSaati" type="time" class="form-control" />
+                    <label asp-for="EvTipi" class="form-label"></label>
+                    <select asp-for="EvTipi" class="form-select">
+                        <option value="">Seç</option>
+                        @foreach (var t in EvTipleri.Liste)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.EvTipi) && !EvTipleri.Liste.Contains(Model.EvTipi))
+                        {
+                            <option value="@Model.EvTipi" selected>@Model.EvTipi</option>
+                        }
+                    </select>
                 </div>
                 <div class="col-6 mb-3">
-                    <label asp-for="KalkisSaati" class="form-label"></label>
-                    <input asp-for="KalkisSaati" type="time" class="form-control" />
+                    <label asp-for="BosOda" class="form-label"></label>
+                    <input asp-for="BosOda" class="form-control" placeholder="1" />
+                    <span asp-validation-for="BosOda" class="text-danger"></span>
                 </div>
             </div>
 
-            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">Kişisel bilgiler</h2>
+            <!-- Kişisel -->
+            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">👤 Kişisel bilgiler</h2>
             <div class="row">
                 <div class="col-6 mb-3">
                     <label asp-for="Cinsiyet" class="form-label"></label>
@@ -85,17 +113,6 @@
                     <label asp-for="DogumYili" class="form-label"></label>
                     <input asp-for="DogumYili" class="form-control" placeholder="2003" />
                     <span asp-validation-for="DogumYili" class="text-danger"></span>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-6 mb-3">
-                    <label asp-for="Sehir" class="form-label"></label>
-                    <input asp-for="Sehir" class="form-control" placeholder="Konya" />
-                    <span asp-validation-for="Sehir" class="text-danger"></span>
-                </div>
-                <div class="col-6 mb-3">
-                    <label asp-for="Ilce" class="form-label"></label>
-                    <input asp-for="Ilce" class="form-control" placeholder="Selçuklu" />
                 </div>
             </div>
             <div class="mb-2">
@@ -110,6 +127,16 @@
             </div>
             <div class="row">
                 <div class="col-6 mb-3">
+                    <label asp-for="Universite" class="form-label"></label>
+                    <input asp-for="Universite" class="form-control" placeholder="Selçuk Üniversitesi" />
+                </div>
+                <div class="col-6 mb-3">
+                    <label asp-for="Bolum" class="form-label"></label>
+                    <input asp-for="Bolum" class="form-control" placeholder="Bilgisayar Mühendisliği" />
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-6 mb-3">
                     <label asp-for="Sinif" class="form-label"></label>
                     <input asp-for="Sinif" class="form-control" placeholder="3. sınıf" />
                 </div>
@@ -119,7 +146,8 @@
                 </div>
             </div>
 
-            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">Yaşam tercihleri</h2>
+            <!-- Yaşam -->
+            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">🌙 Yaşam tarzı</h2>
             <div class="row">
                 <div class="col-sm-4 mb-3">
                     <label asp-for="Uyku" class="form-label"></label>
@@ -140,58 +168,41 @@
                     </select>
                 </div>
             </div>
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label asp-for="YatisSaati" class="form-label"></label>
+                    <input asp-for="YatisSaati" type="time" class="form-control" />
+                </div>
+                <div class="col-6 mb-3">
+                    <label asp-for="KalkisSaati" class="form-label"></label>
+                    <input asp-for="KalkisSaati" type="time" class="form-control" />
+                </div>
+            </div>
             <div class="form-check form-switch mb-3">
                 <input asp-for="SigaraIciyor" class="form-check-input" />
                 <label asp-for="SigaraIciyor" class="form-check-label"></label>
             </div>
-            <label class="form-label">Hobiler</label>
-            <div class="mb-3">
-                @foreach (var h in Hobiler.Liste)
+
+            <label class="form-label">🎯 Hobiler</label>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @for (int i = 0; i < Hobiler.Liste.Length; i++)
                 {
-                    var id = "hobi-" + Array.IndexOf(Hobiler.Liste, h);
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="checkbox" name="Hobiler" value="@h" id="@id" checked="@Model.Hobiler.Contains(h)" />
-                        <label class="form-check-label" for="@id">@h</label>
-                    </div>
+                    var h = Hobiler.Liste[i];
+                    <input class="btn-check" type="checkbox" name="Hobiler" value="@h" id="hobi-@i" checked="@Model.Hobiler.Contains(h)" />
+                    <label class="btn btn-outline-primary btn-sm" for="hobi-@i">@h</label>
                 }
-            </div>
-
-            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">Bildirimler</h2>
-            <div class="form-check form-switch mb-3">
-                <input asp-for="EpostaBildirim" class="form-check-input" />
-                <label asp-for="EpostaBildirim" class="form-check-label"></label>
-            </div>
-
-            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">Ev arkadaşları listesi</h2>
-            <div class="mb-3">
-                <label asp-for="AramaTuru" class="form-label"></label>
-                <select asp-for="AramaTuru" asp-items="Html.GetEnumSelectList<AramaTuru>()" class="form-select" id="arama-turu">
-                    <option value="">Listede görünme</option>
-                </select>
-                <div class="form-text">Seçersen profilin "Ev Arkadaşları" sayfasında listelenir. E-posta adresin hiçbir zaman gösterilmez.</div>
-            </div>
-            <div class="mb-3">
-                <label asp-for="TercihOdaTipi" class="form-label"></label>
-                <select asp-for="TercihOdaTipi" asp-items="Html.GetEnumSelectList<TercihOdaTipi>()" class="form-select">
-                    <option value="">Fark etmez</option>
-                </select>
-            </div>
-            <div class="row" id="ev-bilgisi">
-                <div class="col-6 mb-3">
-                    <label asp-for="EvTipi" class="form-label"></label>
-                    <input asp-for="EvTipi" class="form-control" placeholder="2+1" />
-                </div>
-                <div class="col-6 mb-3">
-                    <label asp-for="BosOda" class="form-label"></label>
-                    <input asp-for="BosOda" class="form-control" placeholder="1" />
-                    <span asp-validation-for="BosOda" class="text-danger"></span>
-                </div>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Hakkinda" class="form-label"></label>
                 <textarea asp-for="Hakkinda" class="form-control" rows="4" placeholder="Kendini kısaca tanıt…"></textarea>
                 <span asp-validation-for="Hakkinda" class="text-danger"></span>
+            </div>
+
+            <h2 class="h6 mt-4 mb-3 border-bottom pb-2">🔔 Bildirimler</h2>
+            <div class="form-check form-switch mb-3">
+                <input asp-for="EpostaBildirim" class="form-check-input" />
+                <label asp-for="EpostaBildirim" class="form-check-label"></label>
             </div>
 
             <div class="d-flex gap-2">
@@ -210,6 +221,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/il-ilce.js" asp-append-version="true"></script>
     <script>
         // Ev tipi ve boş oda alanları sadece "Kiralık ev ilanı" seçiliyse görünsün
         const tur = document.getElementById('arama-turu');

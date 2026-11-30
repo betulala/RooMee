@@ -122,9 +122,6 @@ public class ProfilController : Controller
                 ModelState.AddModelError(nameof(vm.Foto), "Fotoğraf en fazla 2 MB olabilir.");
         }
 
-        if (vm.AramaTuru.HasValue && string.IsNullOrWhiteSpace(vm.Sehir))
-            ModelState.AddModelError(nameof(vm.Sehir), "Ev arkadaşları listesinde görünmek için şehrini yazmalısın.");
-
         if (!ModelState.IsValid) return View(vm);
 
         var p = k.Profil;

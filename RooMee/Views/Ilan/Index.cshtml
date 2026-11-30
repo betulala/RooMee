@@ -1,26 +1,29 @@
 ﻿@model IlanAramaViewModel
 @{
     ViewData["Title"] = "İlanlar";
-    bool kriterVar = Model.SadeceOgrenci || Model.SigaraIcmeyen || Model.Sessiz || Model.EvcilHayvanKabul || Model.SadeceDogrulanmis;
+    bool kriterVar = Model.SadeceOgrenci || Model.SigaraIcmeyen || Model.Sessiz || Model.EvcilHayvanKabul || Model.SadeceDogrulanmis || Model.Cinsiyetim.HasValue;
+    bool evVar = Model.OdaTipleri.Any() || Model.EvTipi.Any() || Model.Esyali || Model.FaturalarDahil || Model.InternetVar;
     bool harita = Model.Gorunum == "harita";
+    var odalar = Model.OdaTipleri;
 }
 @functions {
-    // Liste/Harita geçişinde filtreleri koruyarak adres üretir
-    string GorunumAdresi(string? gorunum)
+    // Mevcut adresi koruyarak (çoklu değerler dahil) bazı anahtarları değiştirir/siler
+    string Adres(string? degisecekAnahtar, string? yeniDeger, params string[] silinecekler)
     {
-        var d = Context.Request.Query.Where(k => k.Key != "Gorunum" && k.Key != "Sayfa")
-            .ToDictionary(k => k.Key, v => v.Value.ToString());
-        if (gorunum != null) d["Gorunum"] = gorunum;
-        return Url.Action("Index", d)!;
+        var parcalar = Context.Request.Query
+            .Where(k => k.Key != degisecekAnahtar && !silinecekler.Contains(k.Key))
+            .SelectMany(k => k.Value.Select(v => $"{Uri.EscapeDataString(k.Key)}={Uri.EscapeDataString(v ?? "")}"))
+            .ToList();
+        if (degisecekAnahtar != null && yeniDeger != null)
+            parcalar.Add($"{Uri.EscapeDataString(degisecekAnahtar)}={Uri.EscapeDataString(yeniDeger)}");
+        return Url.Action("Index")! + (parcalar.Count > 0 ? "?" + string.Join("&", parcalar) : "");
     }
 
+    // Liste/Harita geçişinde filtreleri koruyarak adres üretir
+    string GorunumAdresi(string? gorunum) => Adres("Gorunum", gorunum, "Sayfa");
+
     // Sayfa bağlantılarında mevcut filtreleri korur
-    Dictionary<string, string> Rota(int sayfa)
-    {
-        var d = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
-        d["Sayfa"] = sayfa.ToString();
-        return d;
-    }
+    string SayfaAdresi(int sayfa) => Adres("Sayfa", sayfa.ToString());
 }
 
 @if (TempData["Mesaj"] is string mesaj)
@@ -43,14 +46,8 @@
         <form id="filtre-form" asp-action="Index" method="get" autocomplete="off">
             <div class="filtre-grup">
                 <label class="filtre-baslik" for="Sehir">Lokasyon</label>
-                <select id="Sehir" name="Sehir" class="mb-2">
-                    <option value="">Şehir: Tümü</option>
-                    @foreach (var s in Model.Sehirler)
-                    {
-                        <option value="@s" selected="@(string.Equals(Model.Sehir, s, StringComparison.OrdinalIgnoreCase))">@s</option>
-                    }
-                </select>
-                <input type="text" id="Ilce" name="Ilce" value="@Model.Ilce" placeholder="İlçe (örn. Selçuklu)" aria-label="İlçe" />
+                <select id="Sehir" name="Sehir" class="mb-2" data-il data-secili="@Model.Sehir" data-bos="Şehir: Tümü" aria-label="Şehir"></select>
+                <select id="Ilce" name="Ilce" data-ilce="#Sehir" data-secili="@Model.Ilce" data-bos="İlçe: Tümü" aria-label="İlçe"></select>
             </div>
 
             <div class="filtre-grup">
@@ -63,32 +60,80 @@
 
             <span class="filtre-baslik">Gelişmiş Filtreler</span>
 
-            <details class="acc" open="@Model.OdaTipi.HasValue">
-                <summary><span>🏠 Oda Tipi</span></summary>
+            <details class="acc" open="@Model.Tur.Any()">
+                <summary><span>🏷️ İlan Türü</span></summary>
                 <div class="acc-govde">
-                    <div class="kutu-satir">
-                        <input type="radio" name="OdaTipi" value="" id="oda-hepsi" checked="@(!Model.OdaTipi.HasValue)" />
-                        <label for="oda-hepsi">Hepsi</label>
+                    <div class="secim-butonlari">
+                        @foreach (var tur in Enum.GetValues<IlanTuru>())
+                        {
+                            <input type="checkbox" class="btn-check" name="Tur" value="@tur" id="tur-@tur" checked="@Model.Tur.Contains(tur)" />
+                            <label class="secim-btn" for="tur-@tur">@(tur == IlanTuru.EvArkadasiAriyorum ? "Evi olan, ev arkadaşı arıyor" : "Birlikte ev tutacak arkadaş arıyor")</label>
+                        }
                     </div>
-                    @foreach (var tip in Enum.GetValues<OdaTipi>())
-                    {
-                        <div class="kutu-satir">
-                            <input type="radio" name="OdaTipi" value="@tip" id="oda-@tip" checked="@(Model.OdaTipi == tip)" />
-                            <label for="oda-@tip">@tip.GorunenAd()</label>
-                        </div>
-                    }
+                </div>
+            </details>
+
+            <details class="acc" open="@evVar">
+                <summary><span>🏠 Oda ve Ev</span></summary>
+                <div class="acc-govde">
+                    <p class="alt-baslik">Oda tipi (birden fazla seçebilirsin)</p>
+                    <div class="secim-butonlari">
+                        @foreach (var tip in Enum.GetValues<OdaTipi>())
+                        {
+                            <input type="checkbox" class="btn-check" name="Oda" value="@tip" id="oda-@tip" checked="@odalar.Contains(tip)" />
+                            <label class="secim-btn" for="oda-@tip">@tip.GorunenAd()</label>
+                        }
+                    </div>
+                    <p class="alt-baslik">Ev tipi</p>
+                    <div class="secim-butonlari">
+                        @for (int i = 0; i < EvTipleri.Liste.Length; i++)
+                        {
+                            var t = EvTipleri.Liste[i];
+                            <input type="checkbox" class="btn-check" name="EvTipi" value="@t" id="evtipi-@i" checked="@Model.EvTipi.Contains(t)" />
+                            <label class="secim-btn" for="evtipi-@i">@t</label>
+                        }
+                    </div>
+                    <p class="alt-baslik">Özellikler</p>
+                    <div class="secim-butonlari">
+                        <input type="checkbox" class="btn-check" name="Esyali" value="true" id="f-esya" checked="@Model.Esyali" />
+                        <label class="secim-btn" for="f-esya">Eşyalı</label>
+                        <input type="checkbox" class="btn-check" name="FaturalarDahil" value="true" id="f-fatura" checked="@Model.FaturalarDahil" />
+                        <label class="secim-btn" for="f-fatura">Faturalar dahil</label>
+                        <input type="checkbox" class="btn-check" name="InternetVar" value="true" id="f-net" checked="@Model.InternetVar" />
+                        <label class="secim-btn" for="f-net">İnternet var</label>
+                    </div>
                 </div>
             </details>
 
             <details class="acc" open="@kriterVar">
                 <summary><span>👥 Ev Arkadaşı Kriterleri</span></summary>
                 <div class="acc-govde">
-                    <div class="kutu-satir"><input type="checkbox" id="f-ogr" name="SadeceOgrenci" value="true" checked="@Model.SadeceOgrenci" /><label for="f-ogr">Öğrenci arayan</label></div>
-                    <div class="kutu-satir"><input type="checkbox" id="f-sig" name="SigaraIcmeyen" value="true" checked="@Model.SigaraIcmeyen" /><label for="f-sig">Sigara içmeyen</label></div>
-                    <div class="kutu-satir"><input type="checkbox" id="f-ses" name="Sessiz" value="true" checked="@Model.Sessiz" /><label for="f-ses">Sessiz</label></div>
-                    <div class="kutu-satir"><input type="checkbox" id="f-evc" name="EvcilHayvanKabul" value="true" checked="@Model.EvcilHayvanKabul" /><label for="f-evc">Evcil hayvan kabul</label></div>
+                    <p class="alt-baslik">Cinsiyetin (sana uygun ilanlar)</p>
+                    <div class="secim-butonlari">
+                        <input type="radio" class="btn-check" name="Cinsiyetim" value="" id="cins-hepsi" checked="@(!Model.Cinsiyetim.HasValue)" />
+                        <label class="secim-btn" for="cins-hepsi">Fark etmez</label>
+                        @foreach (var c in Enum.GetValues<Cinsiyet>())
+                        {
+                            <input type="radio" class="btn-check" name="Cinsiyetim" value="@c" id="cins-@c" checked="@(Model.Cinsiyetim == c)" />
+                            <label class="secim-btn" for="cins-@c">@c.GorunenAd()</label>
+                        }
+                    </div>
+                    <p class="alt-baslik">İlan sahibinin aradığı</p>
+                    <div class="secim-butonlari">
+                        <input type="checkbox" class="btn-check" id="f-ogr" name="SadeceOgrenci" value="true" checked="@Model.SadeceOgrenci" />
+                        <label class="secim-btn" for="f-ogr">Öğrenci arayan</label>
+                        <input type="checkbox" class="btn-check" id="f-sig" name="SigaraIcmeyen" value="true" checked="@Model.SigaraIcmeyen" />
+                        <label class="secim-btn" for="f-sig">Sigara içmeyen</label>
+                        <input type="checkbox" class="btn-check" id="f-ses" name="Sessiz" value="true" checked="@Model.Sessiz" />
+                        <label class="secim-btn" for="f-ses">Sessiz</label>
+                        <input type="checkbox" class="btn-check" id="f-evc" name="EvcilHayvanKabul" value="true" checked="@Model.EvcilHayvanKabul" />
+                        <label class="secim-btn" for="f-evc">Evcil hayvan kabul</label>
+                    </div>
                     <p class="alt-baslik">Güven</p>
-                    <div class="kutu-satir"><input type="checkbox" id="f-dog" name="SadeceDogrulanmis" value="true" checked="@Model.SadeceDogrulanmis" /><label for="f-dog">Sadece doğrulanmış öğrenciler</label></div>
+                    <div class="secim-butonlari">
+                        <input type="checkbox" class="btn-check" id="f-dog" name="SadeceDogrulanmis" value="true" checked="@Model.SadeceDogrulanmis" />
+                        <label class="secim-btn" for="f-dog">Sadece doğrulanmış öğrenciler</label>
+                    </div>
                 </div>
             </details>
 
@@ -180,16 +225,16 @@
             <nav aria-label="Sayfalar">
                 <ul class="pagination justify-content-center mt-4">
                     <li class="page-item @(Model.Sayfa == 1 ? "disabled" : "")">
-                        <a class="page-link" asp-action="Index" asp-all-route-data="Rota(Model.Sayfa - 1)">Önceki</a>
+                        <a class="page-link" href="@SayfaAdresi(Model.Sayfa - 1)">Önceki</a>
                     </li>
                     @for (int i = 1; i <= Model.ToplamSayfa; i++)
                     {
                         <li class="page-item @(i == Model.Sayfa ? "active" : "")">
-                            <a class="page-link" asp-action="Index" asp-all-route-data="Rota(i)">@i</a>
+                            <a class="page-link" href="@SayfaAdresi(i)">@i</a>
                         </li>
                     }
                     <li class="page-item @(Model.Sayfa == Model.ToplamSayfa ? "disabled" : "")">
-                        <a class="page-link" asp-action="Index" asp-all-route-data="Rota(Model.Sayfa + 1)">Sonraki</a>
+                        <a class="page-link" href="@SayfaAdresi(Model.Sayfa + 1)">Sonraki</a>
                     </li>
                 </ul>
             </nav>
@@ -246,6 +291,7 @@
             })();
         </script>
     }
+    <script src="~/js/il-ilce.js" asp-append-version="true"></script>
     <script>
         // Sıralama değişince filtrelerle birlikte hemen uygula
         document.getElementById('f-sirala').addEventListener('change', function () {

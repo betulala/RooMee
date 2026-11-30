@@ -6,7 +6,19 @@ public enum OdaTipi
 {
     [Display(Name = "Tek kişilik oda")] TekKisilik,
     [Display(Name = "Ortak oda")] OrtakOda,
-    [Display(Name = "Ev bütünü")] EvButunu
+    [Display(Name = "Evin tamamı")] EvButunu
+}
+
+// İlanı veren kişinin durumu
+public enum IlanTuru
+{
+    [Display(Name = "Evime ev arkadaşı arıyorum")] EvArkadasiAriyorum,
+    [Display(Name = "Birlikte ev tutacak arkadaş arıyorum")] BirlikteEvAriyorum
+}
+
+public static class EvTipleri
+{
+    public static readonly string[] Liste = { "1+0", "1+1", "2+1", "3+1", "4+1", "5+1 ve üzeri" };
 }
 
 public enum SikayetDurumu

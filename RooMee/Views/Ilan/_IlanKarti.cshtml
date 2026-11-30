@@ -1,6 +1,6 @@
 ﻿@model Ilan
 @{
-    var kapak = Model.Fotolar.FirstOrDefault()?.Yol;
+    var kapak = Model.KapakYolu;
     var tr = new System.Globalization.CultureInfo("tr-TR");
 
     // Kalp butonu sadece giriş yapmış kullanıcıya ve başkasının ilanında görünür (ilan listesinde)
@@ -26,7 +26,11 @@
             <span class="konum">@Model.Ilce · @Model.Sehir.ToUpper(tr)</span>
 
             <div class="etiketler">
+                @if (Model.IlanTuru == IlanTuru.BirlikteEvAriyorum) { <span class="etiket vurgu">Ev arkadaşıyla ev arıyor</span> }
                 <span class="etiket dolu">@Model.OdaTipi.GorunenAd()</span>
+                @if (Model.EvTipi != null) { <span class="etiket">@Model.EvTipi</span> }
+                @if (Model.Esyali) { <span class="etiket">Eşyalı</span> }
+                @if (Model.FaturalarDahil) { <span class="etiket">Faturalar dahil</span> }
                 @if (Model.SadeceOgrenci) { <span class="etiket">Öğrenci arıyor</span> }
                 @if (Model.SigaraIcmeyen) { <span class="etiket">Sigara içmeyen</span> }
                 @if (Model.Sessiz) { <span class="etiket">Sessiz</span> }

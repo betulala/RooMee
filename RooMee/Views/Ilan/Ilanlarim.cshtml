@@ -30,7 +30,7 @@ else
     <div class="satir-liste">
         @foreach (var ilan in Model)
         {
-            var kapak = ilan.Fotolar.FirstOrDefault()?.Yol;
+            var kapak = ilan.KapakYolu;
             <div class="satir-kart">
                 @if (kapak != null)
                 {

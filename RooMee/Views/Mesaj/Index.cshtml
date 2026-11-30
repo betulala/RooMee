@@ -2,6 +2,9 @@
 @{
     ViewData["Title"] = "Mesajlarım";
     string benimId = ViewBag.BenimId;
+    bool arsiv = ViewBag.Arsiv == true;
+    int digerSayi = ViewBag.DigerSayi ?? 0;
+    int digerOkunmamis = ViewBag.DigerOkunmamis ?? 0;
 }
 @functions {
     string Zaman(DateTime utc)
@@ -21,12 +24,44 @@
             <p>Ev arkadaşı adaylarınla yaptığın konuşmalar.</p>
         </div>
 
+        @if (TempData["Mesaj"] is string bilgi)
+        {
+            <div class="alert alert-success">@bilgi</div>
+        }
+
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <a class="nav-link @(arsiv ? "" : "active")" asp-action="Index" aria-current="@(arsiv ? null : "page")">
+                    📥 Gelen kutusu
+                    @if (arsiv && digerOkunmamis > 0) { <span class="badge rounded-pill bg-primary ms-1">@digerOkunmamis</span> }
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(arsiv ? "active" : "")" asp-action="Index" asp-route-klasor="arsiv" aria-current="@(arsiv ? "page" : null)">
+                    🗄 Arşiv
+                    @if (!arsiv && digerSayi > 0) { <span class="text-muted small">(@digerSayi)</span> }
+                    @if (!arsiv && digerOkunmamis > 0) { <span class="badge rounded-pill bg-primary ms-1">@digerOkunmamis</span> }
+                </a>
+            </li>
+        </ul>
+
         @if (!Model.Any())
         {
             <div class="text-center text-muted py-5">
-                Henüz mesajın yok.<br />
-                Beğendiğin bir ilanda <strong>İletişime geç</strong> butonuna basarak ilk mesajını gönderebilirsin.<br />
-                <a asp-controller="Ilan" asp-action="Index" class="btn btn-outline-primary mt-3">İlanlara göz at</a>
+                @if (arsiv)
+                {
+                    <span>Arşivde sohbet yok.<br />Bir sohbetin yanındaki <strong>⋯</strong> menüsünden arşivleyebilirsin.</span>
+                }
+                else if (digerSayi > 0)
+                {
+                    <span>Gelen kutun boş. Arşivlediğin sohbetler <a asp-action="Index" asp-route-klasor="arsiv">Arşiv</a> sekmesinde.</span>
+                }
+                else
+                {
+                    <span>Henüz mesajın yok.<br />
+                    Beğendiğin bir ilanda <strong>İletişime geç</strong> butonuna basarak ilk mesajını gönderebilirsin.</span><br />
+                    <a asp-controller="Ilan" asp-action="Index" class="btn btn-outline-primary mt-3">İlanlara göz at</a>
+                }
             </div>
         }
         else
@@ -37,29 +72,32 @@
                     var karsi = o.Konusma.KarsiTaraf(benimId);
                     bool benGonderdim = o.SonMesaj.GonderenId == benimId;
 
-                    <a asp-action="Konusma" asp-route-id="@o.Konusma.Id"
-                       class="list-group-item list-group-item-action d-flex gap-3 align-items-center py-3">
-                        <partial name="_Avatar" model="karsi" />
-                        <div class="flex-grow-1 overflow-hidden">
-                            <div class="d-flex justify-content-between">
-                                <span class="@(o.Okunmamis > 0 ? "fw-bold" : "fw-semibold")">@karsi?.KisaAd</span>
-                                <small class="text-muted">@Zaman(o.SonMesaj.Tarih)</small>
-                            </div>
-                            @if (o.Konusma.Ilan != null)
-                            {
-                                <div class="small text-muted text-truncate">İlan: @o.Konusma.Ilan.Baslik</div>
-                            }
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="small text-truncate @(o.Okunmamis > 0 ? "fw-semibold" : "text-muted")">
-                                    @(benGonderdim ? "Sen: " : "")@o.SonMesaj.Metin
-                                </span>
-                                @if (o.Okunmamis > 0)
+                    <div class="list-group-item list-group-item-action d-flex gap-2 align-items-center py-3 konusma-satiri">
+                        <a asp-action="Konusma" asp-route-id="@o.Konusma.Id"
+                           class="d-flex gap-3 align-items-center flex-grow-1 overflow-hidden text-reset text-decoration-none">
+                            <partial name="_Avatar" model="karsi" />
+                            <div class="flex-grow-1 overflow-hidden">
+                                <div class="d-flex justify-content-between">
+                                    <span class="@(o.Okunmamis > 0 ? "fw-bold" : "fw-semibold")">@karsi?.KisaAd</span>
+                                    <small class="text-muted">@Zaman(o.SonMesaj.Tarih)</small>
+                                </div>
+                                @if (o.Konusma.Ilan != null)
                                 {
-                                    <span class="badge rounded-pill bg-primary ms-2">@o.Okunmamis</span>
+                                    <div class="small text-muted text-truncate">İlan: @o.Konusma.Ilan.Baslik</div>
                                 }
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="small text-truncate @(o.Okunmamis > 0 ? "fw-semibold" : "text-muted")">
+                                        @(benGonderdim ? "Sen: " : "")@o.SonMesaj.Metin
+                                    </span>
+                                    @if (o.Okunmamis > 0)
+                                    {
+                                        <span class="badge rounded-pill bg-primary ms-2">@o.Okunmamis</span>
+                                    }
+                                </div>
                             </div>
-                        </div>
-                    </a>
+                        </a>
+                        <partial name="_KonusmaMenusu" model="o.Konusma" view-data='new ViewDataDictionary(ViewData) { ["Arsivde"] = arsiv }' />
+                    </div>
                 }
             </div>
         }

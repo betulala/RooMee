@@ -28,15 +28,15 @@
                 <span class="menu-avatar">@basHarfler</span> @kullanici?.Ad
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item" asp-area="" asp-controller="Profil" asp-action="Goruntule">👤 Profilim</a></li>
-                <li><a class="dropdown-item" asp-area="" asp-controller="Ilan" asp-action="Ilanlarim">🏠 İlanlarım</a></li>
-                <li><a class="dropdown-item" asp-area="" asp-controller="Favori" asp-action="Index">♥ Favorilerim</a></li>
-                <li><a class="dropdown-item" asp-area="" asp-controller="KayitliArama" asp-action="Index">🔔 Kayıtlı aramalarım</a></li>
-                <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">⚙ Hesap ayarları</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="Profil" asp-action="Goruntule"><span class="menu-ikon">👤</span>Profilim</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="Ilan" asp-action="Ilanlarim"><span class="menu-ikon">🏠</span>İlanlarım</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="Favori" asp-action="Index"><span class="menu-ikon">♥</span>Favorilerim</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="KayitliArama" asp-action="Index"><span class="menu-ikon">🔔</span>Kayıtlı aramalarım</a></li>
+                <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index"><span class="menu-ikon">⚙</span>Hesap ayarları</a></li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
                     <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                        <button type="submit" class="dropdown-item">Çıkış yap</button>
+                        <button type="submit" class="dropdown-item"><span class="menu-ikon">⎋</span>Çıkış yap</button>
                     </form>
                 </li>
             </ul>

@@ -58,7 +58,7 @@ public class KayitliAramaController : Controller
         if (await _db.KayitliAramalar.CountAsync(a => a.KullaniciId == BenimId) >= MaxArama)
         {
             TempData["Mesaj"] = $"En fazla {MaxArama} arama kaydedebilirsin. Önce eski bir aramayı sil.";
-            return RedirectToAction("Index", "Ilan", kriter.RotaDegerleri());
+            return Redirect(Url.Action("Index", "Ilan") + kriter.SorguMetni());
         }
 
         var arama = new KayitliArama
@@ -72,7 +72,7 @@ public class KayitliAramaController : Controller
         await _db.SaveChangesAsync();
 
         TempData["Mesaj"] = "Arama kaydedildi. Uyan yeni bir ilan eklenince sana e-posta ile haber vereceğiz.";
-        return RedirectToAction("Index", "Ilan", kriter.RotaDegerleri());
+        return Redirect(Url.Action("Index", "Ilan") + kriter.SorguMetni());
     }
 
     // Aramayı aç: sonuçlara git ve "yeni" sayısını sıfırla
@@ -82,7 +82,7 @@ public class KayitliAramaController : Controller
         if (a == null) return NotFound();
         a.SonBakis = DateTime.UtcNow;
         await _db.SaveChangesAsync();
-        return RedirectToAction("Index", "Ilan", a.Kriter.RotaDegerleri());
+        return Redirect(Url.Action("Index", "Ilan") + a.Kriter.SorguMetni());
     }
 
     [HttpPost, ValidateAntiForgeryToken]

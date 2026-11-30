@@ -54,7 +54,7 @@ public class Profil
     [Display(Name = "Oda tipi tercihi")]
     public TercihOdaTipi? TercihOdaTipi { get; set; }
 
-    [StringLength(10), Display(Name = "Ev tipi (örn. 2+1)")]
+    [StringLength(20), Display(Name = "Ev tipi (örn. 2+1)")]
     public string? EvTipi { get; set; }
 
     [Range(1, 10), Display(Name = "Boş oda sayısı")]

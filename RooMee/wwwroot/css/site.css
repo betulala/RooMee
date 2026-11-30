@@ -134,7 +134,27 @@ a:hover { color: var(--rm-primary-dark); }
   display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 800;
 }
 .dropdown-menu { border-color: var(--rm-border); border-radius: var(--rm-radius-md); box-shadow: var(--rm-shadow-md); padding: 6px; }
-.dropdown-item { border-radius: var(--rm-radius-sm); font-weight: 600; padding: 8px 12px; }
+.dropdown-item { border-radius: var(--rm-radius-sm); font-weight: 600; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+/* Menü ikonları sabit genişlikte: yazılar aynı hizadan başlar */
+.menu-ikon { width: 1.4em; flex-shrink: 0; text-align: center; line-height: 1; }
+
+/* Sol üst geri butonu */
+.geri-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--rm-border, #dee2e6); background: var(--rm-surface, #fff); color: inherit;
+  font-weight: 600; font-size: .9rem; text-decoration: none;
+}
+.geri-btn:hover { border-color: var(--rm-primary); color: var(--rm-primary); }
+
+/* Şifre göster/gizle */
+.sifre-kutu { position: relative; }
+.sifre-kutu > input { padding-right: 2.75rem; }
+.sifre-goz {
+  position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); z-index: 5;
+  border: none; background: transparent; padding: .25rem; color: var(--rm-muted, #6c757d); line-height: 0; cursor: pointer;
+}
+.sifre-goz:hover, .sifre-goz:focus-visible { color: var(--rm-primary); }
+.form-floating.sifre-kutu > .sifre-goz { top: 50%; }
 .dropdown-item:hover, .dropdown-item:focus { background: var(--rm-primary-light); color: var(--rm-primary-dark); }
 .site-header .nav-link:hover { color: var(--rm-primary); }
 .site-header .nav-link.aktif { color: var(--rm-primary); }
