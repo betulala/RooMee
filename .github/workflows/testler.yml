@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: .NET kur (global.json'daki sürüm)
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
