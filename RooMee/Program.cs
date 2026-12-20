@@ -129,6 +129,11 @@ try
     await db.Users.Where(u => u.TwoFactorEnabled).ExecuteUpdateAsync(s => s.SetProperty(u => u.TwoFactorEnabled, false));
     // "IlkYonetici" ayarındaki e-posta kayıtlıysa yönetici yap (kayıtlı değilse ilk girişinde yapılır)
     await RooMee.Data.Yoneticiler.IlkYoneticiyiKontrolEtAsync(app.Services, null);
+    // Canlı sitede örnek profiller/ilanlar (Azure ayarı: OrnekVeri__Yukle = true, kaldırmak için OrnekVeri__Sil = true)
+    if (app.Configuration.GetValue<bool>("OrnekVeri:Sil"))
+        await RooMee.Data.TestVerisi.SilAsync(app.Services);
+    else if (app.Configuration.GetValue<bool>("OrnekVeri:Yukle"))
+        await RooMee.Data.TestVerisi.YukleAsync(app.Services, canli: true);
 }
 catch (Exception ex)
 {

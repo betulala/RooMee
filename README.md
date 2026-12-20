@@ -40,6 +40,8 @@ Azure portalında **Web uygulaması → Ayarlar → Ortam değişkenleri → Uyg
 | `ConnectionStrings__DefaultConnection` | Azure SQL bağlantı metni |
 | `Eposta__Sunucu`, `Eposta__Port`, `Eposta__Kullanici`, `Eposta__Sifre`, `Eposta__GonderenEposta`, `Eposta__GonderenAd` | SMTP (e-posta) ayarları |
 | `IlkYonetici` | Bu e-postayla giriş yapan kişi otomatik yönetici olur |
+| `OrnekVeri__Yukle` | `true` yapılıp site yeniden başlatılınca 15 örnek profil ve 15 ilan (oda çizimleriyle) eklenir. Hesapların şifresi rastgeledir, kimse giriş yapamaz; yönetici hesabı eklenmez. Yüklendikten sonra ayarı silin. |
+| `OrnekVeri__Sil` | `true` yapılıp site yeniden başlatılınca bütün örnek hesaplar (`@roomee.test`) ilanları ve mesajlarıyla silinir. Sonra ayarı silin. |
 
 - Veritabanı tabloları uygulama açılırken otomatik oluşturulur/güncellenir.
 - Yüklenen fotoğraflar Azure'da kalıcı veri klasöründe (`%HOME%\data\uploads`) tutulur, yeni yayında silinmez.

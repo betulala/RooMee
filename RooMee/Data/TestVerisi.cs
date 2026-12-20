@@ -4,10 +4,13 @@ using RooMee.Models;
 
 namespace RooMee.Data;
 
-// Geliştirme için örnek kullanıcılar, ev arkadaşı profilleri ve ilanlar.
-// Çalıştırmak için (uygulama kapalıyken):  dotnet run --project RooMee -- --test-verisi
-// Tekrar çalıştırılırsa: var olan test kullanıcılarının profilini günceller, ilanları ikinci kez eklemez.
-// Test hesaplarının hepsinin şifresi: TestSifre123  (e-postalar @roomee.test ile biter)
+// Örnek kullanıcılar, ev arkadaşı profilleri ve ilanlar (ilanlara wwwroot/ornek-odalar'daki çizimler eklenir).
+// Bilgisayarda (uygulama kapalıyken):  dotnet run --project RooMee -- --test-verisi
+//   Test hesaplarının hepsinin şifresi: TestSifre123  (e-postalar @roomee.test ile biter); test yöneticisi de eklenir.
+// Canlı sitede: Azure'da "OrnekVeri__Yukle" = true ayarı verilip site yeniden başlatılır (canli: true).
+//   Bu durumda hesaplara kimsenin bilmediği rastgele şifre verilir (kimse bu hesaplarla giriş yapamaz)
+//   ve yönetici hesabı oluşturulmaz. Kaldırmak için "OrnekVeri__Sil" = true (bkz. SilAsync).
+// Tekrar çalıştırılırsa: var olan örnek kullanıcıların profilini günceller, ilanları ikinci kez eklemez.
 public static class TestVerisi
 {
     public const string Sifre = "TestSifre123";
@@ -147,11 +150,17 @@ public static class TestVerisi
             "Serbest çalışan grafik tasarımcıyım, çoğunlukla evden çalışıyorum. Balkonda sigara içerim."), Array.Empty<IlanTaslak>()),
     };
 
-    public static async Task YukleAsync(IServiceProvider servisler)
+    public const string EpostaUzantisi = "@roomee.test";
+
+    public static async Task YukleAsync(IServiceProvider servisler, bool canli = false)
     {
         using var kapsam = servisler.CreateScope();
         var db = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var kullanicilar = kapsam.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var yuklemeler = kapsam.ServiceProvider.GetRequiredService<RooMee.Services.Yuklemeler>();
+        var odaCizimleri = Directory.Exists(OdaCizimKlasoru(kapsam.ServiceProvider))
+            ? Directory.GetFiles(OdaCizimKlasoru(kapsam.ServiceProvider), "*.png").Order().ToArray()
+            : Array.Empty<string>();
 
         await db.Database.MigrateAsync();
 
@@ -181,7 +190,8 @@ public static class TestVerisi
 
             if (yeni)
             {
-                var sonuc = await kullanicilar.CreateAsync(k, Sifre);
+                // Canlıda şifre rastgele: GitHub'da yazan test şifresiyle kimse bu hesaplara giremesin
+                var sonuc = await kullanicilar.CreateAsync(k, canli ? $"Ornek-{Guid.NewGuid():N}-Aa1!" : Sifre);
                 if (!sonuc.Succeeded)
                 {
                     Console.WriteLine($"Oluşturulamadı: {kisi.Eposta} - {string.Join(", ", sonuc.Errors.Select(e => e.Description))}");
@@ -232,7 +242,7 @@ public static class TestVerisi
             {
                 foreach (var t in ilanlar)
                 {
-                    db.Ilanlar.Add(new Ilan
+                    var ilan = new Ilan
                     {
                         KullaniciId = k.Id,
                         Baslik = t.Baslik,
@@ -245,15 +255,34 @@ public static class TestVerisi
                         Sessiz = t.Sessiz,
                         EvcilHayvanKabul = t.Evcil,
                         Aciklama = t.Aciklama,
+                        Esyali = t.Tip != OdaTipi.EvButunu,
+                        InternetVar = true,
+                        FaturalarDahil = rastgele.Next(2) == 0,
+                        MusaitlikTarihi = DateOnly.FromDateTime(DateTime.Today.AddDays(rastgele.Next(3, 40))),
                         OlusturmaTarihi = DateTime.UtcNow.AddHours(-rastgele.Next(1, 21 * 24)),
-                    });
+                    };
+                    // Kapak fotoğrafı olarak oda çizimlerinden biri (sırayla)
+                    if (odaCizimleri.Length > 0)
+                    {
+                        var cizim = odaCizimleri[eklenenIlan % odaCizimleri.Length];
+                        var dosyaAdi = $"{Guid.NewGuid()}.png";
+                        File.Copy(cizim, Path.Combine(yuklemeler.Klasor("ilan"), dosyaAdi));
+                        ilan.Fotolar.Add(new IlanFoto { Yol = $"/uploads/ilan/{dosyaAdi}", Kapak = true });
+                    }
+                    db.Ilanlar.Add(ilan);
                     eklenenIlan++;
                 }
             }
             await db.SaveChangesAsync();
         }
 
-        // Şikayet yönetimini denemek için test yöneticisi
+        if (canli)
+        {
+            Console.WriteLine($"Örnek veri yüklendi: {eklenenKisi} yeni kullanıcı, {guncellenenKisi} güncellenen kullanıcı, {eklenenIlan} ilan.");
+            return;
+        }
+
+        // Şikayet yönetimini denemek için test yöneticisi (sadece bilgisayarda; canlıda asla)
         const string yoneticiEposta = "yonetici@roomee.test";
         if (await kullanicilar.FindByEmailAsync(yoneticiEposta) == null)
         {
@@ -268,6 +297,31 @@ public static class TestVerisi
 
         Console.WriteLine($"Test verisi yüklendi: {eklenenKisi} yeni kullanıcı, {guncellenenKisi} güncellenen kullanıcı, {eklenenIlan} ilan.");
     }
+
+    // Bütün örnek hesapları (@roomee.test) ilanları, fotoğrafları ve mesajlarıyla birlikte siler
+    public static async Task SilAsync(IServiceProvider servisler)
+    {
+        using var kapsam = servisler.CreateScope();
+        var db = kapsam.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var kullanicilar = kapsam.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var yuklemeler = kapsam.ServiceProvider.GetRequiredService<RooMee.Services.Yuklemeler>();
+
+        var hesaplar = await db.Users.Include(u => u.Profil)
+            .Where(u => u.Email != null && u.Email.EndsWith(EpostaUzantisi)).ToListAsync();
+        foreach (var k in hesaplar)
+        {
+            var dosyalar = await db.IlanFotolari.Where(f => f.Ilan!.KullaniciId == k.Id).Select(f => f.Yol).ToListAsync();
+            if (!string.IsNullOrEmpty(k.Profil?.FotoYolu)) dosyalar.Add(k.Profil.FotoYolu);
+
+            await RooMee.Services.HesapSilme.VerileriTemizleAsync(db, k.Id);
+            if ((await kullanicilar.DeleteAsync(k)).Succeeded)
+                foreach (var yol in dosyalar) yuklemeler.Sil(yol);
+        }
+        Console.WriteLine($"Örnek veri silindi: {hesaplar.Count} hesap.");
+    }
+
+    private static string OdaCizimKlasoru(IServiceProvider sp) =>
+        Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().WebRootPath, "ornek-odalar");
 
     private static string Kucuk(string s) => s.ToLower(new System.Globalization.CultureInfo("tr-TR"))
         .Replace('ş', 's').Replace('ı', 'i').Replace('ğ', 'g').Replace('ü', 'u').Replace('ö', 'o').Replace('ç', 'c');
