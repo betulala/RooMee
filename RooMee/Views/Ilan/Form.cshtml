@@ -85,6 +85,67 @@
                     <span asp-validation-for="EvdekiKisiSayisi" class="text-danger"></span>
                 </div>
             </div>
+            <!-- Bina bilgileri: "Birlikte ev tutacak arkadaş arıyorum" ilanlarında henüz ev olmadığı için gizlenir -->
+            <div id="bina-bilgileri">
+            <div class="row">
+                <div class="col-6 col-md-3 mb-3">
+                    <label asp-for="Metrekare" class="form-label"></label>
+                    <input asp-for="Metrekare" class="form-control" placeholder="110" min="1" max="2000" />
+                    <span asp-validation-for="Metrekare" class="text-danger"></span>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <label asp-for="BinaYasi" class="form-label"></label>
+                    <input asp-for="BinaYasi" class="form-control" placeholder="10" min="0" max="150" />
+                    <span asp-validation-for="BinaYasi" class="text-danger"></span>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <label asp-for="KatSayisi" class="form-label"></label>
+                    <input asp-for="KatSayisi" class="form-control" placeholder="5" min="1" max="100" />
+                    <span asp-validation-for="KatSayisi" class="text-danger"></span>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <label asp-for="BulunduguKat" class="form-label"></label>
+                    <select asp-for="BulunduguKat" class="form-select">
+                        <option value="">Seç</option>
+                        @foreach (var k in EvOzellikleri.Katlar)
+                        {
+                            <option value="@k">@EvOzellikleri.KatAdi(k)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="BulunduguKat" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Isitma" class="form-label"></label>
+                    <select asp-for="Isitma" class="form-select">
+                        <option value="">Belirtmek istemiyorum</option>
+                        @foreach (var t in EvOzellikleri.Isitmalar)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <label asp-for="BanyoSayisi" class="form-label"></label>
+                    <input asp-for="BanyoSayisi" class="form-control" placeholder="1" min="0" max="10" />
+                    <span asp-validation-for="BanyoSayisi" class="text-danger"></span>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <label asp-for="TuvaletSayisi" class="form-label"></label>
+                    <input asp-for="TuvaletSayisi" class="form-control" placeholder="1" min="0" max="10" />
+                    <span asp-validation-for="TuvaletSayisi" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <input asp-for="Balkon" class="btn-check" />
+                <label asp-for="Balkon" class="btn btn-outline-secondary btn-sm"></label>
+                <input asp-for="Asansor" class="btn-check" />
+                <label asp-for="Asansor" class="btn btn-outline-secondary btn-sm"></label>
+                <input asp-for="Otopark" class="btn-check" />
+                <label asp-for="Otopark" class="btn btn-outline-secondary btn-sm"></label>
+                <input asp-for="SiteIcerisinde" class="btn-check" />
+                <label asp-for="SiteIcerisinde" class="btn btn-outline-secondary btn-sm"></label>
+            </div>
+            </div>
             <div class="d-flex flex-wrap gap-2 mb-3">
                 <input asp-for="Esyali" class="btn-check" />
                 <label asp-for="Esyali" class="btn btn-outline-secondary btn-sm"></label>
@@ -183,4 +244,17 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/il-ilce.js" asp-append-version="true"></script>
     <script src="~/js/ilan-foto.js" asp-append-version="true"></script>
+    <script>
+        // Birlikte ev tutacak arkadaş arayanın henüz evi yok: bina bilgileri gizlenir
+        (function () {
+            const kutu = document.getElementById('bina-bilgileri');
+            const radyolar = document.querySelectorAll('input[name="IlanTuru"]');
+            function guncelle() {
+                const secili = document.querySelector('input[name="IlanTuru"]:checked');
+                kutu.hidden = secili && secili.value === 'BirlikteEvAriyorum';
+            }
+            radyolar.forEach(r => r.addEventListener('change', guncelle));
+            guncelle();
+        })();
+    </script>
 }

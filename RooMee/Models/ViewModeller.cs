@@ -179,6 +179,40 @@ public class IlanFormViewModel
     [Display(Name = "Müsait olma tarihi")]
     public DateOnly? MusaitlikTarihi { get; set; }
 
+    // ---------- Bina ve ev özellikleri ----------
+    [Range(1, 2000, ErrorMessage = "1 ile 2000 arasında bir sayı gir."), Display(Name = "Net metrekare (m²)")]
+    public int? Metrekare { get; set; }
+
+    [Range(0, 150, ErrorMessage = "0 ile 150 arasında bir sayı gir."), Display(Name = "Bina yaşı")]
+    public int? BinaYasi { get; set; }
+
+    [Range(1, 100, ErrorMessage = "1 ile 100 arasında bir sayı gir."), Display(Name = "Binadaki kat sayısı")]
+    public int? KatSayisi { get; set; }
+
+    [StringLength(20), Display(Name = "Bulunduğu kat")]
+    public string? BulunduguKat { get; set; }
+
+    [StringLength(30), Display(Name = "Isıtma")]
+    public string? Isitma { get; set; }
+
+    [Range(0, 10, ErrorMessage = "0 ile 10 arasında bir sayı gir."), Display(Name = "Banyo sayısı")]
+    public int? BanyoSayisi { get; set; }
+
+    [Range(0, 10, ErrorMessage = "0 ile 10 arasında bir sayı gir."), Display(Name = "Tuvalet sayısı")]
+    public int? TuvaletSayisi { get; set; }
+
+    [Display(Name = "Balkon")]
+    public bool Balkon { get; set; }
+
+    [Display(Name = "Asansör")]
+    public bool Asansor { get; set; }
+
+    [Display(Name = "Otopark")]
+    public bool Otopark { get; set; }
+
+    [Display(Name = "Site içerisinde")]
+    public bool SiteIcerisinde { get; set; }
+
     [Display(Name = "Fotoğraf ekle")]
     public List<IFormFile>? YeniFotolar { get; set; }
 

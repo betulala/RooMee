@@ -21,6 +21,24 @@ public static class EvTipleri
     public static readonly string[] Liste = { "1+0", "1+1", "2+1", "3+1", "4+1", "5+1 ve üzeri" };
 }
 
+// İlan formundaki ısıtma ve kat seçenekleri
+public static class EvOzellikleri
+{
+    public static readonly string[] Isitmalar =
+        { "Doğalgaz (kombi)", "Merkezi sistem", "Yerden ısıtma", "Klima", "Soba", "Elektrikli ısıtıcı", "Isıtma yok" };
+
+    // Sayılar "3" gibi saklanır, ekranda "3. kat" yazılır
+    public static readonly string[] Katlar =
+        new[] { "Bodrum kat", "Zemin kat", "Bahçe katı", "Giriş katı", "Yüksek giriş" }
+            .Concat(Enumerable.Range(1, 30).Select(i => i.ToString()))
+            .Append("Çatı katı").ToArray();
+
+    public static string KatAdi(string kat) => int.TryParse(kat, out _) ? $"{kat}. kat" : kat;
+
+    // Binadaki kat sayısıyla karşılaştırmak için; sayı olmayan katlarda null
+    public static int? KatNumarasi(string? kat) => int.TryParse(kat, out var n) ? n : null;
+}
+
 public enum SikayetDurumu
 {
     [Display(Name = "Beklemede")] Beklemede,

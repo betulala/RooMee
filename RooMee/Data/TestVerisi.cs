@@ -261,6 +261,19 @@ public static class TestVerisi
                         MusaitlikTarihi = DateOnly.FromDateTime(DateTime.Today.AddDays(rastgele.Next(3, 40))),
                         OlusturmaTarihi = DateTime.UtcNow.AddHours(-rastgele.Next(1, 21 * 24)),
                     };
+                    // Bina ve ev özellikleri (gerçekçi rastgele değerler)
+                    var katSayisi = rastgele.Next(3, 13);
+                    ilan.KatSayisi = katSayisi;
+                    ilan.BulunduguKat = rastgele.Next(6) == 0 ? "Giriş katı" : rastgele.Next(1, katSayisi + 1).ToString();
+                    ilan.BinaYasi = rastgele.Next(0, 31);
+                    ilan.Metrekare = t.Tip == OdaTipi.EvButunu ? rastgele.Next(55, 95) : rastgele.Next(90, 150);
+                    ilan.Isitma = rastgele.Next(5) switch { 0 => "Merkezi sistem", 1 => "Yerden ısıtma", _ => "Doğalgaz (kombi)" };
+                    ilan.BanyoSayisi = ilan.Metrekare > 120 ? 2 : 1;
+                    ilan.TuvaletSayisi = ilan.BanyoSayisi + (rastgele.Next(3) == 0 ? 1 : 0);
+                    ilan.Balkon = rastgele.Next(4) != 0;
+                    ilan.Asansor = katSayisi >= 5;
+                    ilan.Otopark = rastgele.Next(2) == 0;
+                    ilan.SiteIcerisinde = rastgele.Next(3) == 0;
                     // Kapak fotoğrafı olarak oda çizimlerinden biri (sırayla)
                     if (odaCizimleri.Length > 0)
                     {

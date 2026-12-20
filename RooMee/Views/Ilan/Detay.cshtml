@@ -64,6 +64,10 @@
                     @if (Model.Esyali) { <span class="etiket">Eşyalı</span> }
                     @if (Model.FaturalarDahil) { <span class="etiket">Faturalar dahil</span> }
                     @if (Model.InternetVar) { <span class="etiket">İnternet var</span> }
+                    @if (Model.Balkon) { <span class="etiket">Balkon</span> }
+                    @if (Model.Asansor) { <span class="etiket">Asansör</span> }
+                    @if (Model.Otopark) { <span class="etiket">Otopark</span> }
+                    @if (Model.SiteIcerisinde) { <span class="etiket">Site içerisinde</span> }
                     @if (Model.CinsiyetTercihi.HasValue) { <span class="etiket">@Model.CinsiyetTercihi.Value.GorunenAd() ev arkadaşı</span> }
                     @if (Model.SadeceOgrenci) { <span class="etiket">Öğrenci arıyor</span> }
                     @if (Model.SigaraIcmeyen) { <span class="etiket">Sigara içmeyen</span> }
@@ -92,6 +96,20 @@
                         <tr><td class="text-muted">@(evArkadasiArayan ? "Aylık bütçe" : "Aylık kira")</td><td>@Model.Kira.ToString("N0", tr) ₺</td></tr>
                         @if (Model.EvTipi != null) { <tr><td class="text-muted">Ev tipi</td><td>@Model.EvTipi</td></tr> }
                         @if (Model.EvdekiKisiSayisi.HasValue) { <tr><td class="text-muted">Evde yaşayan kişi</td><td>@Model.EvdekiKisiSayisi</td></tr> }
+                        @if (Model.Metrekare.HasValue) { <tr><td class="text-muted">Net metrekare</td><td>@Model.Metrekare m²</td></tr> }
+                        @if (Model.BinaYasi.HasValue) { <tr><td class="text-muted">Bina yaşı</td><td>@(Model.BinaYasi == 0 ? "Sıfır bina" : $"{Model.BinaYasi} yıllık")</td></tr> }
+                        @if (Model.BulunduguKat != null || Model.KatSayisi.HasValue)
+                        {
+                            <tr><td class="text-muted">Kat</td><td>@(Model.BulunduguKat != null ? EvOzellikleri.KatAdi(Model.BulunduguKat) : "–")@(Model.KatSayisi.HasValue ? $" ({Model.KatSayisi} katlı bina)" : "")</td></tr>
+                        }
+                        @if (Model.Isitma != null) { <tr><td class="text-muted">Isıtma</td><td>@Model.Isitma</td></tr> }
+                        @if (Model.BanyoSayisi.HasValue) { <tr><td class="text-muted">Banyo sayısı</td><td>@Model.BanyoSayisi</td></tr> }
+                        @if (Model.TuvaletSayisi.HasValue) { <tr><td class="text-muted">Tuvalet sayısı</td><td>@Model.TuvaletSayisi</td></tr> }
+                        @{
+                            var binaOzellikleri = new[] { (Model.Balkon, "Balkon"), (Model.Asansor, "Asansör"), (Model.Otopark, "Otopark"), (Model.SiteIcerisinde, "Site içerisinde") }
+                                .Where(o => o.Item1).Select(o => o.Item2).ToList();
+                        }
+                        @if (binaOzellikleri.Count > 0) { <tr><td class="text-muted">Bina özellikleri</td><td>@string.Join(", ", binaOzellikleri)</td></tr> }
                         <tr><td class="text-muted">Eşyalı</td><td>@(Model.Esyali ? "Evet" : "Hayır")</td></tr>
                         <tr><td class="text-muted">Faturalar</td><td>@(Model.FaturalarDahil ? "Kiraya dahil" : "Ayrıca ödenir")</td></tr>
                         <tr><td class="text-muted">İnternet</td><td>@(Model.InternetVar ? "Var" : "Yok")</td></tr>

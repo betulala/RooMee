@@ -387,10 +387,26 @@ namespace RooMee.Data.Migrations
                     b.Property<bool>("Aktif")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("Asansor")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Balkon")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("BanyoSayisi")
+                        .HasColumnType("int");
+
                     b.Property<string>("Baslik")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("BinaYasi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BulunduguKat")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int?>("CinsiyetTercihi")
                         .HasColumnType("int");
@@ -422,12 +438,22 @@ namespace RooMee.Data.Migrations
                     b.Property<bool>("InternetVar")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Isitma")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("KatSayisi")
+                        .HasColumnType("int");
+
                     b.Property<int>("Kira")
                         .HasColumnType("int");
 
                     b.Property<string>("KullaniciId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("Metrekare")
+                        .HasColumnType("int");
 
                     b.Property<DateOnly?>("MusaitlikTarihi")
                         .HasColumnType("date");
@@ -437,6 +463,9 @@ namespace RooMee.Data.Migrations
 
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("Otopark")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("SadeceOgrenci")
                         .HasColumnType("bit");
@@ -451,6 +480,12 @@ namespace RooMee.Data.Migrations
 
                     b.Property<bool>("SigaraIcmeyen")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("SiteIcerisinde")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("TuvaletSayisi")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

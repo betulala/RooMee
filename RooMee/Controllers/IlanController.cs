@@ -131,6 +131,7 @@ public class IlanController : Controller
     public async Task<IActionResult> Olustur(IlanFormViewModel vm)
     {
         var hazir = await FotolariHazirla(vm, mevcutSayi: 0);
+        KatKontrolEt(vm);
         if (!ModelState.IsValid) return View("Form", vm);
 
         var ilan = new Ilan { KullaniciId = _userManager.GetUserId(User)! };
@@ -178,6 +179,17 @@ public class IlanController : Controller
             FaturalarDahil = ilan.FaturalarDahil,
             InternetVar = ilan.InternetVar,
             MusaitlikTarihi = ilan.MusaitlikTarihi,
+            Metrekare = ilan.Metrekare,
+            BinaYasi = ilan.BinaYasi,
+            KatSayisi = ilan.KatSayisi,
+            BulunduguKat = ilan.BulunduguKat,
+            Isitma = ilan.Isitma,
+            BanyoSayisi = ilan.BanyoSayisi,
+            TuvaletSayisi = ilan.TuvaletSayisi,
+            Balkon = ilan.Balkon,
+            Asansor = ilan.Asansor,
+            Otopark = ilan.Otopark,
+            SiteIcerisinde = ilan.SiteIcerisinde,
             MevcutFotolar = ilan.SiraliFotolar,
             Kapak = ilan.SiraliFotolar.FirstOrDefault() is IlanFoto k ? $"m:{k.Id}" : null
         });
@@ -191,6 +203,7 @@ public class IlanController : Controller
 
         var silinecekler = ilan.Fotolar.Where(f => vm.SilinecekFotolar.Contains(f.Id)).ToList();
         var hazir = await FotolariHazirla(vm, mevcutSayi: ilan.Fotolar.Count - silinecekler.Count);
+        KatKontrolEt(vm);
 
         if (!ModelState.IsValid)
         {
@@ -270,6 +283,24 @@ public class IlanController : Controller
         ilan.FaturalarDahil = vm.FaturalarDahil;
         ilan.InternetVar = vm.InternetVar;
         ilan.MusaitlikTarihi = vm.MusaitlikTarihi;
+        ilan.Metrekare = vm.Metrekare;
+        ilan.BinaYasi = vm.BinaYasi;
+        ilan.KatSayisi = vm.KatSayisi;
+        ilan.BulunduguKat = EvOzellikleri.Katlar.Contains(vm.BulunduguKat) ? vm.BulunduguKat : null;
+        ilan.Isitma = EvOzellikleri.Isitmalar.Contains(vm.Isitma) ? vm.Isitma : null;
+        ilan.BanyoSayisi = vm.BanyoSayisi;
+        ilan.TuvaletSayisi = vm.TuvaletSayisi;
+        ilan.Balkon = vm.Balkon;
+        ilan.Asansor = vm.Asansor;
+        ilan.Otopark = vm.Otopark;
+        ilan.SiteIcerisinde = vm.SiteIcerisinde;
+    }
+
+    // Bulunduğu kat, binadaki kat sayısından büyük olamaz
+    private void KatKontrolEt(IlanFormViewModel vm)
+    {
+        if (EvOzellikleri.KatNumarasi(vm.BulunduguKat) is int kat && vm.KatSayisi is int katSayisi && kat > katSayisi)
+            ModelState.AddModelError(nameof(vm.BulunduguKat), $"Bina {katSayisi} katlı; bulunduğu kat bundan yüksek olamaz.");
     }
 
     // Kapak: formda seçilen fotoğraf ("m:id" mevcut, "y:sıra" yeni); seçilen silindiyse ya da seçim yoksa

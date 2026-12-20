@@ -67,6 +67,40 @@ public class Ilan
     [Display(Name = "Müsait olma tarihi")]
     public DateOnly? MusaitlikTarihi { get; set; }
 
+    // ---------- Bina ve ev özellikleri ----------
+    [Range(1, 2000), Display(Name = "Net metrekare (m²)")]
+    public int? Metrekare { get; set; }
+
+    [Range(0, 150), Display(Name = "Bina yaşı")]
+    public int? BinaYasi { get; set; }
+
+    [Range(1, 100), Display(Name = "Binadaki kat sayısı")]
+    public int? KatSayisi { get; set; }
+
+    [StringLength(20), Display(Name = "Bulunduğu kat")]
+    public string? BulunduguKat { get; set; }
+
+    [StringLength(30), Display(Name = "Isıtma")]
+    public string? Isitma { get; set; }
+
+    [Range(0, 10), Display(Name = "Banyo sayısı")]
+    public int? BanyoSayisi { get; set; }
+
+    [Range(0, 10), Display(Name = "Tuvalet sayısı")]
+    public int? TuvaletSayisi { get; set; }
+
+    [Display(Name = "Balkon")]
+    public bool Balkon { get; set; }
+
+    [Display(Name = "Asansör")]
+    public bool Asansor { get; set; }
+
+    [Display(Name = "Otopark")]
+    public bool Otopark { get; set; }
+
+    [Display(Name = "Site içerisinde")]
+    public bool SiteIcerisinde { get; set; }
+
     public bool Aktif { get; set; } = true;
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
 
