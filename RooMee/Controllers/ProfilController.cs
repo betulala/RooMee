@@ -113,6 +113,8 @@ public class ProfilController : Controller
         if (vm.ButceMin.HasValue && vm.ButceMax.HasValue && vm.ButceMin > vm.ButceMax)
             ModelState.AddModelError(nameof(vm.ButceMax), "En fazla bütçe, en az bütçeden küçük olamaz.");
 
+        // Fotoğraf içerik olarak kontrol edilir ve konum gibi gizli bilgileri silinir (Services/ResimIsleyici.cs)
+        RooMee.Services.ResimIsleyici.Sonuc? resim = null;
         if (vm.Foto != null && vm.Foto.Length > 0)
         {
             var uzanti = Path.GetExtension(vm.Foto.FileName).ToLowerInvariant();
@@ -120,6 +122,12 @@ public class ProfilController : Controller
                 ModelState.AddModelError(nameof(vm.Foto), "Sadece JPG, PNG veya WEBP yükleyebilirsin.");
             else if (vm.Foto.Length > MaxFotoBoyutu)
                 ModelState.AddModelError(nameof(vm.Foto), "Fotoğraf en fazla 2 MB olabilir.");
+            else
+            {
+                resim = await RooMee.Services.ResimIsleyici.IsleAsync(vm.Foto);
+                if (!resim.Basarili)
+                    ModelState.AddModelError(nameof(vm.Foto), $"Fotoğraf yüklenemedi: {resim.Hata}");
+            }
         }
 
         if (!ModelState.IsValid) return View(vm);
@@ -131,13 +139,11 @@ public class ProfilController : Controller
             _db.Profiller.Add(p);
         }
 
-        if (vm.Foto != null && vm.Foto.Length > 0)
+        if (resim is { Basarili: true })
         {
             var klasor = Yuklemeler.Klasor("profil");
-            var dosyaAdi = $"{Guid.NewGuid()}{Path.GetExtension(vm.Foto.FileName).ToLowerInvariant()}";
-
-            using (var akis = System.IO.File.Create(Path.Combine(klasor, dosyaAdi)))
-                await vm.Foto.CopyToAsync(akis);
+            var dosyaAdi = $"{Guid.NewGuid()}{resim.Uzanti}";
+            await System.IO.File.WriteAllBytesAsync(Path.Combine(klasor, dosyaAdi), resim.Veri!);
 
             EskiFotoyuSil(p.FotoYolu);
             p.FotoYolu = $"/uploads/profil/{dosyaAdi}";
@@ -295,6 +301,8 @@ public class ProfilController : Controller
             return View(vm);
         }
         await islem.CommitAsync();
+        await HttpContext.RequestServices.GetRequiredService<RooMee.Services.GuvenlikKaydedici>()
+            .KaydetAsync(GuvenlikOlaylari.HesapSilindi, k, detay: "Kullanıcı hesabını ve verilerini kendisi sildi.");
 
         foreach (var yol in dosyalar)
             EskiFotoyuSil(yol);

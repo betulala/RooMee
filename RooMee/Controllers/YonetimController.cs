@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,11 +15,48 @@ public class YonetimController : Controller
 
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RooMee.Services.GuvenlikKaydedici _guvenlik;
 
-    public YonetimController(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
+    public YonetimController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, RooMee.Services.GuvenlikKaydedici guvenlik)
     {
         _db = db;
         _userManager = userManager;
+        _guvenlik = guvenlik;
+    }
+
+    // ---------- Güvenlik kayıtları ----------
+    public async Task<IActionResult> GuvenlikKayitlari(string? tur, string? q, int sayfa = 1)
+    {
+        const int boyut = 50;
+        var sorgu = _db.GuvenlikKayitlari.AsQueryable();
+        if (tur == "uyari")
+            sorgu = sorgu.Where(k => k.Tur == GuvenlikOlaylari.GirisBasarisiz || k.Tur == GuvenlikOlaylari.HesapKilitlendi || k.Tur == GuvenlikOlaylari.AskidakiHesapGirisi);
+        else if (tur == "yonetici")
+            sorgu = sorgu.Where(k => k.Tur == GuvenlikOlaylari.AskiyaAlindi || k.Tur == GuvenlikOlaylari.AskiKaldirildi || k.Tur == GuvenlikOlaylari.IlanYayinDegisti || k.Tur == GuvenlikOlaylari.SikayetSonuclandi || k.Tur == GuvenlikOlaylari.YoneticiYapildi);
+        else if (!string.IsNullOrEmpty(tur))
+            sorgu = sorgu.Where(k => k.Tur == tur);
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var a = q.Trim();
+            sorgu = sorgu.Where(k => (k.Eposta != null && k.Eposta.Contains(a)) || (k.IpAdresi != null && k.IpAdresi.Contains(a)) || (k.Yapan != null && k.Yapan.Contains(a)));
+        }
+
+        var toplam = await sorgu.CountAsync();
+        var toplamSayfa = Math.Max(1, (int)Math.Ceiling(toplam / (double)boyut));
+        sayfa = Math.Clamp(sayfa, 1, toplamSayfa);
+
+        // Son 24 saatin özeti
+        var dun = DateTime.UtcNow.AddDays(-1);
+        ViewBag.Basarisiz24 = await _db.GuvenlikKayitlari.CountAsync(k => k.Tarih >= dun && k.Tur == GuvenlikOlaylari.GirisBasarisiz);
+        ViewBag.Kilit24 = await _db.GuvenlikKayitlari.CountAsync(k => k.Tarih >= dun && k.Tur == GuvenlikOlaylari.HesapKilitlendi);
+        ViewBag.Basarili24 = await _db.GuvenlikKayitlari.CountAsync(k => k.Tarih >= dun && k.Tur == GuvenlikOlaylari.GirisBasarili);
+
+        ViewBag.Tur = tur;
+        ViewBag.Q = q;
+        ViewBag.Sayfa = sayfa;
+        ViewBag.ToplamSayfa = toplamSayfa;
+        ViewBag.Toplam = toplam;
+        return View(await sorgu.OrderByDescending(k => k.Tarih).Skip((sayfa - 1) * boyut).Take(boyut).ToListAsync());
     }
 
     // ---------- Genel bakış ----------
@@ -115,6 +152,7 @@ public class YonetimController : Controller
             await _userManager.UpdateAsync(k);
             // Açık oturumlarının kapanması için güvenlik damgasını yenile
             await _userManager.UpdateSecurityStampAsync(k);
+            await _guvenlik.KaydetAsync(GuvenlikOlaylari.AskiyaAlindi, k, detay: k.AskiyaAlmaNedeni ?? "Neden belirtilmedi.");
             TempData["Mesaj"] = $"{k.Ad} {k.Soyad} askıya alındı. İlanları ve profili gizlendi, giriş yapamaz.";
         }
         return GeriDon(returnUrl);
@@ -129,6 +167,7 @@ public class YonetimController : Controller
         k.AskiyaAlinmaTarihi = null;
         k.AskiyaAlmaNedeni = null;
         await _userManager.UpdateAsync(k);
+        await _guvenlik.KaydetAsync(GuvenlikOlaylari.AskiKaldirildi, k);
         TempData["Mesaj"] = $"{k.Ad} {k.Soyad} hesabı tekrar açıldı.";
         return GeriDon(returnUrl);
     }
@@ -180,6 +219,8 @@ public class YonetimController : Controller
         if (ilan == null) return NotFound();
         ilan.Aktif = !ilan.Aktif;
         await _db.SaveChangesAsync();
+        await _guvenlik.KaydetAsync(GuvenlikOlaylari.IlanYayinDegisti,
+            detay: $"İlan #{ilan.Id} \"{ilan.Baslik}\" {(ilan.Aktif ? "yayına alındı" : "yayından kaldırıldı")}.");
         TempData["Mesaj"] = ilan.Aktif ? $"\"{ilan.Baslik}\" tekrar yayına alındı." : $"\"{ilan.Baslik}\" yayından kaldırıldı.";
         return GeriDon(returnUrl);
     }

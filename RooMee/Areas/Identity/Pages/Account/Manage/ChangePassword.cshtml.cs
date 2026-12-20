@@ -119,6 +119,8 @@ public class ChangePasswordModel : PageModel
 
         await _signInManager.RefreshSignInAsync(user);
         _logger.LogInformation("User changed their password successfully.");
+        await HttpContext.RequestServices.GetRequiredService<RooMee.Services.GuvenlikKaydedici>()
+            .KaydetAsync(RooMee.Models.GuvenlikOlaylari.SifreDegisti, user);
         StatusMessage = "Şifren değiştirildi.";
 
         return RedirectToPage();

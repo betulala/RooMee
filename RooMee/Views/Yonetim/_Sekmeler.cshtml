@@ -19,4 +19,5 @@
             @if (bekleyen > 0) { <span class="badge rounded-pill" style="background:var(--rm-accent)">@bekleyen</span> }
         </a>
     </li>
+    <li class="nav-item"><a class="nav-link @(aktif == "guvenlik" ? "active" : "")" asp-controller="Yonetim" asp-action="GuvenlikKayitlari">🔒 Güvenlik kayıtları</a></li>
 </ul>

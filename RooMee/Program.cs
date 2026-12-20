@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RooMee.Data;
+using RooMee.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,9 +43,30 @@ builder.Services.Configure<RooMee.Services.EpostaAyarlari>(builder.Configuration
 builder.Services.AddTransient<Microsoft.AspNetCore.Identity.UI.Services.IEmailSender, RooMee.Services.SmtpEpostaGonderici>();
 // Oturum çerezleri dakikada bir kontrol edilir; askıya alınan ya da silinen hesabın oturumu hemen kapanır
 builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+// Çerez güvenliği (oturum süresi değiştirilmedi):
+// - Secure: çerezler sadece HTTPS ile gönderilir (geliştirmede http://localhost için istekle aynı)
+// - HttpOnly: JavaScript çerezleri okuyamaz; bir XSS açığı olsa bile oturum çalınamaz
+// - SameSite=Lax: başka sitelerden gönderilen formlara oturum çerezi eklenmez (CSRF'e karşı ek katman)
+var cerezGuvenligi = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.Cookie.SecurePolicy = cerezGuvenligi;
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+});
+builder.Services.AddAntiforgery(o =>
+{
+    o.Cookie.SecurePolicy = cerezGuvenligi;
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+});
 builder.Services.AddScoped<RooMee.Services.Bildirimci>();
 builder.Services.AddScoped<RooMee.Services.AramaUyarilari>();
 builder.Services.AddSingleton<RooMee.Services.Yuklemeler>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<RooMee.Services.GuvenlikKaydedici>();
+// Kısa sürede çok fazla form gönderimini sınırla (Services/IstekSinirlari.cs)
+builder.Services.AddIstekSinirlari();
 var app = builder.Build();
 
 // Geliştirme için örnek veri: dotnet run --project RooMee -- --test-verisi
@@ -75,6 +97,9 @@ else
     app.UseHsts();
 }
 
+// Güvenlik başlıkları (CSP, clickjacking ve dosya türü koruması vb.) — Services/GuvenlikBasliklari.cs
+app.UseGuvenlikBasliklari(app.Environment.IsDevelopment());
+
 // İki adımlı doğrulama (doğrulama uygulaması) kullanılmıyor; güvenlik öğrenci e-postasına gönderilen
 // kodla sağlanıyor. Daha önce açan olduysa kapat, giriş yapamaz hale gelmesin.
 try
@@ -99,6 +124,8 @@ try
             await Task.Delay(TimeSpan.FromSeconds(15));
         }
     }
+    // 90 günden eski güvenlik kayıtlarını sil
+    await GuvenlikKaydedici.EskileriSilAsync(db);
     await db.Users.Where(u => u.TwoFactorEnabled).ExecuteUpdateAsync(s => s.SetProperty(u => u.TwoFactorEnabled, false));
     // "IlkYonetici" ayarındaki e-posta kayıtlıysa yönetici yap (kayıtlı değilse ilk girişinde yapılır)
     await RooMee.Data.Yoneticiler.IlkYoneticiyiKontrolEtAsync(app.Services, null);
@@ -131,7 +158,9 @@ app.Use(async (context, next) =>
 });
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

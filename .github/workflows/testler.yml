@@ -27,3 +27,12 @@ jobs:
 
       - name: Testleri çalıştır
         run: dotnet test RooMee.Tests --no-build -c Release --logger "console;verbosity=normal"
+
+      # Kullanılan kütüphanelerde (dolaylı olanlar dahil) bilinen bir güvenlik açığı varsa iş başarısız olur
+      - name: Güvenlik açığı olan paket taraması
+        run: |
+          dotnet list RooMee.slnx package --vulnerable --include-transitive 2>&1 | tee paket-taramasi.txt
+          if grep -q "has the following vulnerable packages" paket-taramasi.txt; then
+            echo "::error::Güvenlik açığı olan paket bulundu. Yukarıdaki listeye bakıp paketi güncelleyin."
+            exit 1
+          fi

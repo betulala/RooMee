@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
 using RooMee.Data;
+using RooMee.Models;
 
 namespace RooMee.Areas.Identity.Pages.Account;
 
@@ -22,11 +23,13 @@ public class LoginModel : PageModel
 {
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ILogger<LoginModel> _logger;
+    private readonly RooMee.Services.GuvenlikKaydedici _guvenlik;
 
-    public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger)
+    public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger, RooMee.Services.GuvenlikKaydedici guvenlik)
     {
         _signInManager = signInManager;
         _logger = logger;
+        _guvenlik = guvenlik;
     }
 
     /// <summary>
@@ -103,21 +106,25 @@ public class LoginModel : PageModel
             // This doesn't count login failures towards account lockout
             // To enable password failures to trigger account lockout, set lockoutOnFailure: true
             var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+            var hesap = await _signInManager.UserManager.FindByEmailAsync(Input.Email);
             if (result.Succeeded)
             {
                 _logger.LogInformation("User logged in.");
+                await _guvenlik.KaydetAsync(GuvenlikOlaylari.GirisBasarili, hesap, Input.Email);
                 // "IlkYonetici" ayarındaki e-postayla giren kişi ilk girişinde yönetici yapılır
                 if (await RooMee.Data.Yoneticiler.IlkYoneticiyiKontrolEtAsync(HttpContext.RequestServices, Input.Email))
                 {
                     var k = await _signInManager.UserManager.FindByEmailAsync(Input.Email);
                     if (k != null) await _signInManager.RefreshSignInAsync(k);
+                    await _guvenlik.KaydetAsync(GuvenlikOlaylari.YoneticiYapildi, k, Input.Email, "Sunucu ayarındaki ilk yönetici e-postası.");
                 }
                 return LocalRedirect(returnUrl);
             }
             if (result.IsNotAllowed)
             {
-                var k = await _signInManager.UserManager.FindByEmailAsync(Input.Email);
-                ModelState.AddModelError(string.Empty, k?.AskiyaAlindi == true
+                if (hesap?.AskiyaAlindi == true)
+                    await _guvenlik.KaydetAsync(GuvenlikOlaylari.AskidakiHesapGirisi, hesap, Input.Email);
+                ModelState.AddModelError(string.Empty, hesap?.AskiyaAlindi == true
                     ? "Hesabın askıya alındı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç."
                     : "Giriş yapmadan önce e-posta adresini onaylamalısın.");
                 return Page();
@@ -125,10 +132,14 @@ public class LoginModel : PageModel
             if (result.IsLockedOut)
             {
                 _logger.LogWarning("User account locked out.");
+                await _guvenlik.KaydetAsync(GuvenlikOlaylari.HesapKilitlendi, hesap, Input.Email,
+                    "Çok sayıda hatalı şifre denemesi; hesap geçici olarak kilitlendi.");
                 return RedirectToPage("./Lockout");
             }
             else
             {
+                await _guvenlik.KaydetAsync(GuvenlikOlaylari.GirisBasarisiz, hesap, Input.Email,
+                    hesap == null ? "Bu e-postayla kayıtlı hesap yok." : "Şifre hatalı.");
                 ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
                 return Page();
             }

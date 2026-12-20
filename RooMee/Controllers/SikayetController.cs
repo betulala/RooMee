@@ -144,11 +144,14 @@ public class SikayetController : Controller
         var eskiDurum = s.Durum;
         s.Durum = durum;
 
+        var guvenlik = HttpContext.RequestServices.GetRequiredService<RooMee.Services.GuvenlikKaydedici>();
         if (ilaniKaldir && s.Ilan != null && s.Ilan.Aktif)
         {
             s.Ilan.Aktif = false;
             TempData["Mesaj"] = $"Şikayet kapatıldı ve \"{s.Ilan.Baslik}\" ilanı yayından kaldırıldı. İlan sahibine e-posta ile bildirildi.";
             await _db.SaveChangesAsync();
+            await guvenlik.KaydetAsync(GuvenlikOlaylari.SikayetSonuclandi, s.Ilan.Kullanici,
+                detay: $"Şikayet #{s.Id}: {durum}; ilan #{s.Ilan.Id} yayından kaldırıldı.");
             if (s.Ilan.Kullanici != null)
                 await _bildirimci.IlanKaldirildiAsync(s.Ilan.Kullanici, s.Ilan.Baslik, s.Neden);
             return RedirectToAction(nameof(Yonetim), new { durum = eskiDurum });
@@ -164,6 +167,7 @@ public class SikayetController : Controller
         }
 
         await _db.SaveChangesAsync();
+        await guvenlik.KaydetAsync(GuvenlikOlaylari.SikayetSonuclandi, detay: $"Şikayet #{s.Id}: {eskiDurum} → {durum}.");
         return RedirectToAction(nameof(Yonetim), new { durum = eskiDurum });
     }
 }

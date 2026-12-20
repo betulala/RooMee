@@ -1,0 +1,22 @@
+# Dependabot: kullanılan paketlerin yeni sürümleri ve güvenlik düzeltmeleri çıktığında
+# GitHub otomatik olarak güncelleme Pull Request'i açar.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # .NET / EF Core paketleri birlikte güncellensin (sürümleri uyumlu kalsın)
+      microsoft:
+        patterns: [ "Microsoft.*" ]
+    ignore:
+      # Büyük sürüm atlamaları (ör. .NET 10 -> 11) elle yapılır
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

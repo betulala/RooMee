@@ -18,6 +18,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Mesaj> Mesajlar => Set<Mesaj>();
     public DbSet<KayitliArama> KayitliAramalar => Set<KayitliArama>();
     public DbSet<Degerlendirme> Degerlendirmeler => Set<Degerlendirme>();
+    public DbSet<GuvenlikKaydi> GuvenlikKayitlari => Set<GuvenlikKaydi>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -88,6 +89,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .OnDelete(DeleteBehavior.NoAction);
         builder.Entity<Mesaj>()
             .HasIndex(m => new { m.KonusmaId, m.Tarih });
+
+        builder.Entity<GuvenlikKaydi>().HasIndex(k => k.Tarih);
+        builder.Entity<GuvenlikKaydi>().HasIndex(k => new { k.Tur, k.Tarih });
 
         // Kullanıcı silinince kayıtlı aramaları da silinir
         builder.Entity<KayitliArama>()

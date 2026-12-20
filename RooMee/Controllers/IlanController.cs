@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RooMee.Data;
+using RooMee.Services;
 
 namespace RooMee.Controllers;
 
@@ -129,14 +130,14 @@ public class IlanController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Olustur(IlanFormViewModel vm)
     {
-        FotolariKontrolEt(vm, mevcutSayi: 0);
+        var hazir = await FotolariHazirla(vm, mevcutSayi: 0);
         if (!ModelState.IsValid) return View("Form", vm);
 
         var ilan = new Ilan { KullaniciId = _userManager.GetUserId(User)! };
         FormdanAktar(vm, ilan);
         ilan.Aktif = true;
         _db.Ilanlar.Add(ilan);
-        var yeniler = await FotolariKaydet(vm, ilan);
+        var yeniler = await FotolariKaydet(hazir, ilan);
         KapagiAyarla(ilan, vm.Kapak, yeniler);
         await _db.SaveChangesAsync();
 
@@ -189,7 +190,7 @@ public class IlanController : Controller
         if (ilan == null) return NotFound();
 
         var silinecekler = ilan.Fotolar.Where(f => vm.SilinecekFotolar.Contains(f.Id)).ToList();
-        FotolariKontrolEt(vm, mevcutSayi: ilan.Fotolar.Count - silinecekler.Count);
+        var hazir = await FotolariHazirla(vm, mevcutSayi: ilan.Fotolar.Count - silinecekler.Count);
 
         if (!ModelState.IsValid)
         {
@@ -202,7 +203,7 @@ public class IlanController : Controller
         ilan.Aktif = vm.Aktif;
         foreach (var f in silinecekler) ilan.Fotolar.Remove(f);
         _db.IlanFotolari.RemoveRange(silinecekler);
-        var yeniler = await FotolariKaydet(vm, ilan);
+        var yeniler = await FotolariKaydet(hazir, ilan);
         KapagiAyarla(ilan, vm.Kapak, yeniler);
         await _db.SaveChangesAsync();
 
@@ -287,36 +288,54 @@ public class IlanController : Controller
         foreach (var f in ilan.Fotolar) f.Kapak = ReferenceEquals(f, kapak);
     }
 
-    private void FotolariKontrolEt(IlanFormViewModel vm, int mevcutSayi)
+    // Yeni fotoğrafları kontrol eder ve güvenli hale getirir (içerik kontrolü, konum bilgisini silme,
+    // bkz. Services/ResimIsleyici.cs). Hatalar ModelState'e eklenir; başarılı olanlar formdaki sırayla döner.
+    private async Task<List<ResimIsleyici.Sonuc>> FotolariHazirla(IlanFormViewModel vm, int mevcutSayi)
     {
         var yeniler = vm.YeniFotolar?.Where(f => f.Length > 0).ToList() ?? new();
+        var hazir = new List<ResimIsleyici.Sonuc>();
 
         if (mevcutSayi + yeniler.Count > MaxFotoSayisi)
+        {
             ModelState.AddModelError(nameof(vm.YeniFotolar), $"Bir ilanda en fazla {MaxFotoSayisi} fotoğraf olabilir.");
+            return hazir;
+        }
 
         foreach (var f in yeniler)
         {
+            var ad = Path.GetFileName(f.FileName);
             var uzanti = Path.GetExtension(f.FileName).ToLowerInvariant();
             if (!IzinliUzantilar.Contains(uzanti))
-                ModelState.AddModelError(nameof(vm.YeniFotolar), $"{f.FileName}: sadece JPG, PNG veya WEBP yüklenebilir.");
-            else if (f.Length > MaxFotoBoyutu)
-                ModelState.AddModelError(nameof(vm.YeniFotolar), $"{f.FileName}: en fazla 3 MB olabilir.");
+            {
+                ModelState.AddModelError(nameof(vm.YeniFotolar), $"{ad}: sadece JPG, PNG veya WEBP yüklenebilir.");
+                continue;
+            }
+            if (f.Length > MaxFotoBoyutu)
+            {
+                ModelState.AddModelError(nameof(vm.YeniFotolar), $"{ad}: en fazla 3 MB olabilir.");
+                continue;
+            }
+            var sonuc = await ResimIsleyici.IsleAsync(f);
+            if (!sonuc.Basarili)
+                ModelState.AddModelError(nameof(vm.YeniFotolar), $"{ad}: {sonuc.Hata}");
+            else
+                hazir.Add(sonuc);
         }
+        return hazir;
     }
 
-    // Yeni fotoğrafları kaydeder; formdaki sırayla eklenenleri döner (kapak seçimi için)
-    private async Task<List<IlanFoto>> FotolariKaydet(IlanFormViewModel vm, Ilan ilan)
+    // Hazırlanan fotoğrafları kaydeder; formdaki sırayla eklenenleri döner (kapak seçimi için)
+    private async Task<List<IlanFoto>> FotolariKaydet(List<ResimIsleyici.Sonuc> hazir, Ilan ilan)
     {
         var eklenenler = new List<IlanFoto>();
-        if (vm.YeniFotolar == null) return eklenenler;
+        if (hazir.Count == 0) return eklenenler;
 
         var klasor = Yuklemeler.Klasor("ilan");
 
-        foreach (var f in vm.YeniFotolar.Where(f => f.Length > 0))
+        foreach (var resim in hazir)
         {
-            var dosyaAdi = $"{Guid.NewGuid()}{Path.GetExtension(f.FileName).ToLowerInvariant()}";
-            using (var akis = System.IO.File.Create(Path.Combine(klasor, dosyaAdi)))
-                await f.CopyToAsync(akis);
+            var dosyaAdi = $"{Guid.NewGuid()}{resim.Uzanti}";
+            await System.IO.File.WriteAllBytesAsync(Path.Combine(klasor, dosyaAdi), resim.Veri!);
             var foto = new IlanFoto { Yol = $"/uploads/ilan/{dosyaAdi}" };
             ilan.Fotolar.Add(foto);
             eklenenler.Add(foto);
